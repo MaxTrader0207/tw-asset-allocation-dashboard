@@ -139,3 +139,9 @@ html.m body{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px));overflow
   .m #btYear th,.m #btYear td,.m #btDD th,.m #btDD td{padding:7px 2px}
 }
 .m .controls{row-gap:18px}
+@media (max-width:375px){
+  .m #divTable td{font-size:calc(12px*var(--fs,1))}
+  .m #divTable tr:not(.total) td:nth-child(5)::before{content:none}
+  .m #divTable td:nth-child(3){padding-left:0}
+  .m #divTable input{width:64px}
+}

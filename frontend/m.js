@@ -71,10 +71,10 @@
   };
   /* 配息試算改為條列式後，頻率欄用較短的寫法，讓每個標的維持兩行 */
   const _renderDivShell = renderDivShell;
-  renderDivShell = function(){ _renderDivShell(); document.querySelectorAll('#divTable tbody td:nth-child(6)').forEach(td => { if (td.textContent.indexOf('假設') >= 0) td.textContent = '假設利率'; }); };
+  renderDivShell = function(){ _renderDivShell(); document.querySelectorAll('#divTable tbody td:nth-child(6)').forEach(td => { if (td.textContent.indexOf('假設') >= 0) td.textContent = '假設值'; }); };
   const _renderAll = renderAll;
   renderAll = function(){ _renderAll(); labelTables(); };
-  renderAlloc(); renderBT(); labelTables(); foldTables();
+  renderAlloc(); renderBT(); renderDivShell(); renderDiv(); labelTables(); foldTables();
 
   /* 點一下看數值 */
   let tapSeq = 0;
