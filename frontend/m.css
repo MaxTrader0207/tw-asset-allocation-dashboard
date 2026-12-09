@@ -49,7 +49,30 @@ html.m body{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px));overflow
 .m table.stack.kv td:first-child::before{display:none}
 .m table.stack td.sel{background:none}
 .m table.stack tr.sel-row{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
-.m #divTable input{width:84px;min-height:36px;font-size:16px}
+/* 配息試算：條列式，每個標的兩行（名稱・代號＋年配息／權重・金額・頻率＋殖利率） */
+.m #divTable{display:block;width:100%}
+.m #divTable thead{display:none}
+.m #divTable tbody{display:block}
+.m #divTable tr{display:flex;flex-wrap:wrap;align-items:center;column-gap:6px;row-gap:3px;padding:9px 0;border-bottom:1px solid var(--grid)}
+.m #divTable td{display:block;border:0;padding:0;white-space:nowrap;text-align:left;background:none;font-size:calc(12.5px*var(--fs,1));color:var(--ink2)}
+.m #divTable td:empty{display:none}
+.m #divTable td:nth-child(1){order:1;flex:0 1 auto;min-width:0;font-size:calc(14px*var(--fs,1));font-weight:650;color:var(--ink)}
+.m #divTable td:nth-child(2){order:2}
+.m #divTable td:nth-child(7){order:3;margin-left:auto;color:var(--ink);font-weight:650;font-size:calc(14px*var(--fs,1))}
+.m #divTable tr::after{content:"";order:4;flex:0 0 100%;height:0}
+.m #divTable td:nth-child(3){order:5;padding-left:18px}
+.m #divTable td:nth-child(4){order:6}
+.m #divTable td:nth-child(6){order:7}
+.m #divTable td:nth-child(4)::before,.m #divTable td:nth-child(6)::before{content:"·";margin-right:6px}
+.m #divTable td:nth-child(5){order:8;margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--ink)}
+.m #divTable td:nth-child(5)::before{content:"殖利率";font-size:calc(11.5px*var(--fs,1));color:var(--ink2)}
+.m #divTable td:nth-child(5)::after{content:"%";font-size:calc(12px*var(--fs,1));color:var(--ink2)}
+.m #divTable tr.total{border-bottom:0;border-top:2px solid var(--axis);margin-top:-1px;padding-top:11px}
+.m #divTable tr.total td:nth-child(3){padding-left:0}
+.m #divTable tr.total td:nth-child(5){font-weight:650;font-size:calc(14px*var(--fs,1))}
+.m #divTable tr.total td:nth-child(5)::before{content:"平均殖利率"}
+.m #divTable tr.total td:nth-child(5)::after{content:none}
+.m #divTable input{width:72px;min-height:32px;font-size:16px;padding:3px 8px}
 .m .modal{padding:0}
 .m .modal .box{border-radius:0;min-height:100%;padding:16px 14px 90px;border:0}
 .m .guide-start{flex-direction:column;align-items:flex-start}

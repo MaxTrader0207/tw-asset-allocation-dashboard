@@ -290,7 +290,7 @@ input[type=color]{width:28px;height:24px;padding:0;border:1px solid var(--border
   <h2 id="divTitle">配息試算</h2>
   <p class="sub">以近 12 月殖利率估算目前檢視的方案，金額依上方投入金額換算。殖利率欄可以直接修改，用來試算較保守的情境。</p>
   <div class="tablewrap"><table id="divTable"></table></div>
-  <p class="note">試算會跟著上方選的方案切換：方案 A 約 2.64%、方案 B 約 3.33%、方案 C 約 2.74%（以預設殖利率計算）。高股息 ETF 的殖利率（00713 的 7.21%、00878 的 11.72%、0056 的 11.14%）是近 12 個月實際配息除以現價，其中含資本利得與收益平準金，未必每年都有；可以改成 5% 之類的數字試算保守情境。009826、00865B 與黃金不配息，報酬全部反映在價格上。台幣現金的利率是假設值。</p>
+  <p class="note">試算會跟著上方選的方案切換：<span id="divYields">方案 A 約 2.64%、方案 B 約 3.33%、方案 C 約 2.74%</span>（以預設殖利率計算）。高股息 ETF 的殖利率（<span id="divHigh">00713 的 7.21%、00878 的 11.72%、0056 的 11.14%</span>）是近 12 個月實際配息除以現價，其中含資本利得與收益平準金，未必每年都有；可以改成 5% 之類的數字試算保守情境。009826、00865B 與黃金不配息，報酬全部反映在價格上。台幣現金的利率是假設值。</p>
   <p class="note"><b>稅費提醒：</b>高股息與市值型 ETF 的配息含國內股利所得，單次給付達 2 萬元會扣 2.11% 的二代健保補充保費。美債 ETF 投資海外債券，配息屬海外所得，不扣補充保費，一申報戶全年海外所得達 100 萬元才需計入基本所得額。以上是一般性整理，實際稅負請以國稅局或會計師的說明為準。</p>
 </section>
 
@@ -718,6 +718,12 @@ const DIVS = {
   B:[[1,'台股高股息／防禦','00713',10],[1,'台股高股息／防禦','00878',10],[2,'台股市值型','0050',15],[3,'海外股票','009826',15],[4,'台幣現金','定存',10],[5,'美元短債','00719B',10],[6,'美國公債','00697B',20],[7,'黃金','00635U',10]],
   C:[[1,'台股高股息／防禦','00878',7.5],[1,'台股高股息／防禦','0056',7.5],[2,'台股市值型','0050',30],[3,'海外股票','009826',25],[4,'台幣現金','定存',5],[5,'美元短債','00865B',5],[6,'美國公債','00679B',10],[7,'黃金','00635U',10]]
 };
+// 說明文字裡的預設殖利率：資料更新後依最新的預設值重算（不受使用者手動修改影響）
+function setDivNote(){
+  const tot = k => DIVS[k].reduce((a,r) => a + r[3] * YLD[r[2]] / 100, 0).toFixed(2);
+  $('divYields').textContent = Object.keys(DIVS).map(k => `${SCHEMES[k].label} 約 ${tot(k)}%`).join('、');
+  $('divHigh').textContent = ['00713','00878','0056'].map(t => `${t} 的 ${YLD[t].toFixed(2)}%`).join('、');
+}
 function renderDivShell(){
   const rows = DIVS[cur];
   let h = '<thead><tr><th>資產類別</th><th>標的</th><th class="n">權重</th><th class="n">金額</th><th class="n">殖利率（%）</th><th>頻率</th><th class="n">估計每年配息</th></tr></thead><tbody>';
@@ -819,6 +825,7 @@ function applyData(d){
     for (const k in d.yields){ const v = +d.yields[k]; if (!(v >= 0)) continue; if (k in YLD) YLD[k] = v;
       const row = ETF.find(r => r[1].split(' ')[0] === k); if (row && v > 0) row[6] = v.toFixed(2) + '%'; }
   }
+  setDivNote();
   const u = new Date(d.updated_at);
   if (!isNaN(u)) $('mUpd').textContent = u.toLocaleDateString('zh-TW', {timeZone:'Asia/Taipei', year:'numeric', month:'long', day:'numeric'}).replace(/(\d+)年(\d+)月(\d+)日/, '$1 年 $2 月 $3 日') + '（資料至 ' + (d.data_end || d.bt.end).replace(/-/g,'/') + '）';
   if (Array.isArray(d.warnings) && d.warnings.length) $('mSrc').textContent = ' · 部分資料沿用前次結果';

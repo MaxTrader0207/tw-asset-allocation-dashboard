@@ -231,7 +231,30 @@ html.m body{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px));overflow
 .m table.stack.kv td:first-child::before{display:none}
 .m table.stack td.sel{background:none}
 .m table.stack tr.sel-row{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
-.m #divTable input{width:84px;min-height:36px;font-size:16px}
+/* 配息試算：條列式，每個標的兩行（名稱・代號＋年配息／權重・金額・頻率＋殖利率） */
+.m #divTable{display:block;width:100%}
+.m #divTable thead{display:none}
+.m #divTable tbody{display:block}
+.m #divTable tr{display:flex;flex-wrap:wrap;align-items:center;column-gap:6px;row-gap:3px;padding:9px 0;border-bottom:1px solid var(--grid)}
+.m #divTable td{display:block;border:0;padding:0;white-space:nowrap;text-align:left;background:none;font-size:calc(12.5px*var(--fs,1));color:var(--ink2)}
+.m #divTable td:empty{display:none}
+.m #divTable td:nth-child(1){order:1;flex:0 1 auto;min-width:0;font-size:calc(14px*var(--fs,1));font-weight:650;color:var(--ink)}
+.m #divTable td:nth-child(2){order:2}
+.m #divTable td:nth-child(7){order:3;margin-left:auto;color:var(--ink);font-weight:650;font-size:calc(14px*var(--fs,1))}
+.m #divTable tr::after{content:"";order:4;flex:0 0 100%;height:0}
+.m #divTable td:nth-child(3){order:5;padding-left:18px}
+.m #divTable td:nth-child(4){order:6}
+.m #divTable td:nth-child(6){order:7}
+.m #divTable td:nth-child(4)::before,.m #divTable td:nth-child(6)::before{content:"·";margin-right:6px}
+.m #divTable td:nth-child(5){order:8;margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--ink)}
+.m #divTable td:nth-child(5)::before{content:"殖利率";font-size:calc(11.5px*var(--fs,1));color:var(--ink2)}
+.m #divTable td:nth-child(5)::after{content:"%";font-size:calc(12px*var(--fs,1));color:var(--ink2)}
+.m #divTable tr.total{border-bottom:0;border-top:2px solid var(--axis);margin-top:-1px;padding-top:11px}
+.m #divTable tr.total td:nth-child(3){padding-left:0}
+.m #divTable tr.total td:nth-child(5){font-weight:650;font-size:calc(14px*var(--fs,1))}
+.m #divTable tr.total td:nth-child(5)::before{content:"平均殖利率"}
+.m #divTable tr.total td:nth-child(5)::after{content:none}
+.m #divTable input{width:72px;min-height:32px;font-size:16px;padding:3px 8px}
 .m .modal{padding:0}
 .m .modal .box{border-radius:0;min-height:100%;padding:16px 14px 90px;border:0}
 .m .guide-start{flex-direction:column;align-items:flex-start}
@@ -409,7 +432,7 @@ html.m body{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px));overflow
   <h2 id="divTitle">配息試算</h2>
   <p class="sub">以近 12 月殖利率估算目前檢視的方案，金額依上方投入金額換算。殖利率欄可以直接修改，用來試算較保守的情境。</p>
   <div class="tablewrap"><table id="divTable"></table></div>
-  <p class="note">試算會跟著上方選的方案切換：方案 A 約 2.64%、方案 B 約 3.33%、方案 C 約 2.74%（以預設殖利率計算）。高股息 ETF 的殖利率（00713 的 7.21%、00878 的 11.72%、0056 的 11.14%）是近 12 個月實際配息除以現價，其中含資本利得與收益平準金，未必每年都有；可以改成 5% 之類的數字試算保守情境。009826、00865B 與黃金不配息，報酬全部反映在價格上。台幣現金的利率是假設值。</p>
+  <p class="note">試算會跟著上方選的方案切換：<span id="divYields">方案 A 約 2.64%、方案 B 約 3.33%、方案 C 約 2.74%</span>（以預設殖利率計算）。高股息 ETF 的殖利率（<span id="divHigh">00713 的 7.21%、00878 的 11.72%、0056 的 11.14%</span>）是近 12 個月實際配息除以現價，其中含資本利得與收益平準金，未必每年都有；可以改成 5% 之類的數字試算保守情境。009826、00865B 與黃金不配息，報酬全部反映在價格上。台幣現金的利率是假設值。</p>
   <p class="note"><b>稅費提醒：</b>高股息與市值型 ETF 的配息含國內股利所得，單次給付達 2 萬元會扣 2.11% 的二代健保補充保費。美債 ETF 投資海外債券，配息屬海外所得，不扣補充保費，一申報戶全年海外所得達 100 萬元才需計入基本所得額。以上是一般性整理，實際稅負請以國稅局或會計師的說明為準。</p>
 </section>
 
@@ -854,6 +877,12 @@ const DIVS = {
   B:[[1,'台股高股息／防禦','00713',10],[1,'台股高股息／防禦','00878',10],[2,'台股市值型','0050',15],[3,'海外股票','009826',15],[4,'台幣現金','定存',10],[5,'美元短債','00719B',10],[6,'美國公債','00697B',20],[7,'黃金','00635U',10]],
   C:[[1,'台股高股息／防禦','00878',7.5],[1,'台股高股息／防禦','0056',7.5],[2,'台股市值型','0050',30],[3,'海外股票','009826',25],[4,'台幣現金','定存',5],[5,'美元短債','00865B',5],[6,'美國公債','00679B',10],[7,'黃金','00635U',10]]
 };
+// 說明文字裡的預設殖利率：資料更新後依最新的預設值重算（不受使用者手動修改影響）
+function setDivNote(){
+  const tot = k => DIVS[k].reduce((a,r) => a + r[3] * YLD[r[2]] / 100, 0).toFixed(2);
+  $('divYields').textContent = Object.keys(DIVS).map(k => `${SCHEMES[k].label} 約 ${tot(k)}%`).join('、');
+  $('divHigh').textContent = ['00713','00878','0056'].map(t => `${t} 的 ${YLD[t].toFixed(2)}%`).join('、');
+}
 function renderDivShell(){
   const rows = DIVS[cur];
   let h = '<thead><tr><th>資產類別</th><th>標的</th><th class="n">權重</th><th class="n">金額</th><th class="n">殖利率（%）</th><th>頻率</th><th class="n">估計每年配息</th></tr></thead><tbody>';
@@ -955,6 +984,7 @@ function applyData(d){
     for (const k in d.yields){ const v = +d.yields[k]; if (!(v >= 0)) continue; if (k in YLD) YLD[k] = v;
       const row = ETF.find(r => r[1].split(' ')[0] === k); if (row && v > 0) row[6] = v.toFixed(2) + '%'; }
   }
+  setDivNote();
   const u = new Date(d.updated_at);
   if (!isNaN(u)) $('mUpd').textContent = u.toLocaleDateString('zh-TW', {timeZone:'Asia/Taipei', year:'numeric', month:'long', day:'numeric'}).replace(/(\d+)年(\d+)月(\d+)日/, '$1 年 $2 月 $3 日') + '（資料至 ' + (d.data_end || d.bt.end).replace(/-/g,'/') + '）';
   if (Array.isArray(d.warnings) && d.warnings.length) $('mSrc').textContent = ' · 部分資料沿用前次結果';
@@ -1264,7 +1294,7 @@ loadST(); initAppearance(); initExport(); initGuide(); uiReady = true; applyST()
   document.querySelectorAll('.sheet').forEach(sh => sh.addEventListener('click', e => { if (e.target === sh) sh.classList.remove('open'); }));
 
   /* 表格改為卡片 */
-  const STACK = {instTable:'', etfTable:'', goldTable:'', fitTable:'', btSum:'kv', btReb:'kv', btRecent:'kv', divTable:'kv'};
+  const STACK = {instTable:'', etfTable:'', goldTable:'', fitTable:'', btSum:'kv', btReb:'kv', btRecent:'kv'};
   function labelTables(){
     document.querySelectorAll('table').forEach(t => {
       const inGuide = !!t.closest('.guide');
@@ -1294,6 +1324,9 @@ loadST(); initAppearance(); initExport(); initGuide(); uiReady = true; applyST()
       });
     });
   };
+  /* 配息試算改為條列式後，頻率欄用較短的寫法，讓每個標的維持兩行 */
+  const _renderDivShell = renderDivShell;
+  renderDivShell = function(){ _renderDivShell(); document.querySelectorAll('#divTable tbody td:nth-child(6)').forEach(td => { if (td.textContent.indexOf('假設') >= 0) td.textContent = '假設利率'; }); };
   const _renderAll = renderAll;
   renderAll = function(){ _renderAll(); labelTables(); };
   renderAlloc(); renderBT(); labelTables(); foldTables();

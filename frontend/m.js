@@ -39,7 +39,7 @@
   document.querySelectorAll('.sheet').forEach(sh => sh.addEventListener('click', e => { if (e.target === sh) sh.classList.remove('open'); }));
 
   /* 表格改為卡片 */
-  const STACK = {instTable:'', etfTable:'', goldTable:'', fitTable:'', btSum:'kv', btReb:'kv', btRecent:'kv', divTable:'kv'};
+  const STACK = {instTable:'', etfTable:'', goldTable:'', fitTable:'', btSum:'kv', btReb:'kv', btRecent:'kv'};
   function labelTables(){
     document.querySelectorAll('table').forEach(t => {
       const inGuide = !!t.closest('.guide');
@@ -69,6 +69,9 @@
       });
     });
   };
+  /* 配息試算改為條列式後，頻率欄用較短的寫法，讓每個標的維持兩行 */
+  const _renderDivShell = renderDivShell;
+  renderDivShell = function(){ _renderDivShell(); document.querySelectorAll('#divTable tbody td:nth-child(6)').forEach(td => { if (td.textContent.indexOf('假設') >= 0) td.textContent = '假設利率'; }); };
   const _renderAll = renderAll;
   renderAll = function(){ _renderAll(); labelTables(); };
   renderAlloc(); renderBT(); labelTables(); foldTables();
