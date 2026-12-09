@@ -18,7 +18,6 @@
     tip.style.display = 'none';
     if (!keepScroll) window.scrollTo(0, 0);
     fitLabels(); drawBT();
-    try { sessionStorage.setItem('twalloc.tab', t); } catch(e){}
   }
   function tabFor(el){ const host = el.closest('[data-tab]'); return host ? host.dataset.tab : null; }
   $('mnav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.t); });
@@ -136,7 +135,10 @@
   const _openGuide = openGuide; openGuide = function(){ $('setSheet').classList.remove('open'); _openGuide(); };
   $('btnGuide').textContent = '指引';
 
-  let start = 'home'; try { start = sessionStorage.getItem('twalloc.tab') || 'home'; } catch(e){}
-  setTab(TABS[start] ? start : 'home');
+  // 每次開啟網址都從「總覽」開始，不記住上次停留的分頁
+  try { sessionStorage.removeItem('twalloc.tab'); } catch(e){}
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  setTab('home');
+  window.addEventListener('pageshow', e => { if (e.persisted) setTab('home'); });
   window.addEventListener('resize', () => { fitLabels(); });
 })();
