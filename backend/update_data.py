@@ -1,0 +1,433 @@
+# -*- coding: utf-8 -*-
+"""台股資產配置試算儀表板：後端資料更新
+
+從 FinMind 開放資料抓取股價、除息、美股還原價與美元匯率，重算三方案回測與近 12 月殖利率，
+寫入 docs/data/data.json 給前端讀取。
+
+用法：
+    python backend/update_data.py            # 連線抓資料並更新
+    python backend/update_data.py --force    # 結果與前次差距過大時仍然寫入
+    FINMIND_CACHE=某資料夾 python backend/update_data.py   # 改讀資料夾內的 JSON（測試用）
+
+環境變數：
+    FINMIND_TOKEN   選填。FinMind 的 API token，可提高每小時的請求上限。
+"""
+import argparse
+import datetime as dt
+import json
+import math
+import os
+import sys
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CONFIG = os.path.join(ROOT, "config", "backtest.json")
+OUT = os.path.join(ROOT, "docs", "data", "data.json")
+API = "https://api.finmindtrade.com/api/v4/data"
+TRADING_DAYS = 252
+TPE = dt.timezone(dt.timedelta(hours=8))
+
+
+# ------------------------------------------------------------------ 抓資料
+def fetch(dataset, data_id, start):
+    """回傳 FinMind 的 data 陣列。設定 FINMIND_CACHE 時改讀本機檔案。"""
+    cache = os.environ.get("FINMIND_CACHE")
+    if cache:
+        path = os.path.join(cache, "%s_%s.json" % (dataset, data_id))
+        if not os.path.exists(path):
+            return []
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    import requests
+    headers = {}
+    token = os.environ.get("FINMIND_TOKEN")
+    if token:
+        headers["Authorization"] = "Bearer " + token
+    params = {"dataset": dataset, "data_id": data_id, "start_date": start}
+    last = None
+    for attempt in range(4):
+        try:
+            r = requests.get(API, params=params, headers=headers, timeout=60)
+            if r.status_code == 200:
+                js = r.json()
+                if js.get("status") == 200 or "data" in js:
+                    return js.get("data") or []
+                last = "API 回應 %s" % js.get("msg")
+            else:
+                last = "HTTP %s" % r.status_code
+                if r.status_code in (402, 429):      # 超過請求上限，等久一點
+                    time.sleep(60)
+        except Exception as e:                        # noqa: BLE001
+            last = repr(e)
+        time.sleep(3 * (attempt + 1))
+    raise RuntimeError("%s %s 抓取失敗：%s" % (dataset, data_id, last))
+
+
+def num(v):
+    try:
+        f = float(v)
+        return f if math.isfinite(f) else None
+    except (TypeError, ValueError):
+        return None
+
+
+def tw_total_return(ticker, start, splits):
+    """台股 ETF 的含息指數（起點 100）。回傳 ({日期: 指數}, {日期: 收盤}, [(除息日, 每單位配息)])。"""
+    px = [(r["date"], num(r.get("close"))) for r in fetch("TaiwanStockPrice", ticker, start)]
+    px = sorted((d, c) for d, c in px if c and c > 0)
+    if not px:
+        raise RuntimeError("%s 沒有股價資料" % ticker)
+    divs = {}
+    for r in fetch("TaiwanStockDividendResult", ticker, start):
+        v = num(r.get("stock_and_cache_dividend"))
+        if v and v > 0:
+            divs[r["date"]] = divs.get(r["date"], 0.0) + v
+    sp = dict(splits.get(ticker, {}))
+    idx, out, close = 100.0, {px[0][0]: 100.0}, {px[0][0]: px[0][1]}
+    for i in range(1, len(px)):
+        d, c = px[i]
+        prev = px[i - 1][1]
+        if d in sp:
+            base = sp[d]                      # 分割日：用分割後的參考價當基準
+        elif d in divs:
+            base = prev - divs[d]             # 除息日：前一日收盤扣掉配息
+        else:
+            base = prev
+            if c / prev < 0.6 or c / prev > 1.6:
+                raise RuntimeError("%s 在 %s 的股價跳動異常（%.2f → %.2f），可能有未登記的分割，請補到 config 的 splits" % (ticker, d, prev, c))
+        if base <= 0:
+            raise RuntimeError("%s 在 %s 的除息基準價不合理" % (ticker, d))
+        idx *= c / base
+        out[d] = idx
+        close[d] = c
+    return out, close, sorted(divs.items())
+
+
+def us_adjusted(ticker, start):
+    rows = fetch("USStockPrice", ticker, start)
+    out = {}
+    for r in rows:
+        v = num(r.get("Adj_Close", r.get("adj_close")))
+        if v is None:
+            v = num(r.get("Close", r.get("close")))
+        if v and v > 0:
+            out[r["date"]] = v
+    if not out:
+        raise RuntimeError("%s 沒有美股還原價資料" % ticker)
+    return out
+
+
+def usd_twd(start):
+    out = {}
+    for r in fetch("TaiwanExchangeRate", "USD", start):
+        b, s = num(r.get("spot_buy")), num(r.get("spot_sell"))
+        if b and s and b > 0 and s > 0:
+            out[r["date"]] = (b + s) / 2.0
+    if not out:
+        raise RuntimeError("沒有美元匯率資料")
+    return out
+
+
+# ------------------------------------------------------------------ 組合價格
+def on_dates(series, dates, strictly_before=False):
+    """把 {日期: 值} 對齊到 dates；沒有資料的日子沿用前值，最早一筆之前為 None。"""
+    keys = sorted(series)
+    out, j, last = [], 0, None
+    for d in dates:
+        while j < len(keys) and (keys[j] < d if strictly_before else keys[j] <= d):
+            last = series[keys[j]]
+            j += 1
+        out.append(last)
+    return out
+
+
+def splice(actual, proxy, drag):
+    """掛牌前用替代資料接續：替代資料每年扣 drag，並在掛牌日對齊實際 ETF。"""
+    n = len(actual)
+    first = next((i for i, v in enumerate(actual) if v is not None), None)
+    if first is None:
+        raise RuntimeError("沒有實際資料可接續")
+    if first == 0:
+        return list(actual)
+    if proxy[0] is None or proxy[first] is None:
+        raise RuntimeError("替代資料的期間不夠長")
+    daily = (1.0 - drag) ** (1.0 / TRADING_DAYS)
+    adj = [None] * n
+    f = 1.0
+    for i in range(first + 1):
+        adj[i] = proxy[i] * f if proxy[i] is not None else None
+        f *= daily
+    k = actual[first] / adj[first]
+    return [adj[i] * k if i < first else actual[i] for i in range(n)]
+
+
+# ------------------------------------------------------------------ 回測
+def make_engine(dates, px, P, bond):
+    n = len(dates)
+    mon = [int(d[5:7]) for d in dates]
+    yr = [int(d[0:4]) for d in dates]
+    cash_daily = (1 + P["cash_rate"]) ** (1.0 / TRADING_DAYS) - 1
+
+    def avail(i):
+        return {t for t in px if px[t][i] is not None}
+
+    def target(b, av):
+        w = {}
+        for _, (pct, mem) in b.items():
+            ok = {m: s for m, s in mem.items() if m == "CASH" or m in av}
+            if not ok:
+                raise RuntimeError("類別內沒有可用標的：%s" % list(mem))
+            tot = sum(ok.values())
+            for m, s in ok.items():
+                w[m] = w.get(m, 0.0) + pct / 100.0 * s / tot
+        return w
+
+    def out_of_band(b, val):
+        tot = sum(val.values())
+        for _, (pct, mem) in b.items():
+            cur = sum(val.get(m, 0.0) for m in mem) / tot * 100
+            band = P["band_abs"] if pct >= 20 else pct * P["band_rel"]
+            if abs(cur - pct) > band + 1e-9:
+                return True
+        return False
+
+    def rebalance(val, tgt):
+        tot, cost = sum(val.values()), 0.0
+        for m in set(val) | set(tgt):
+            if m == "CASH":
+                continue
+            trade = tgt.get(m, 0.0) * tot - val.get(m, 0.0)
+            cost += abs(trade) * P["fee"] * P["fee_discount"]
+            if trade < 0:
+                cost += -trade * (P["tax_bond"] if m in bond else P["tax_equity"])
+        tot -= cost
+        return {m: w * tot for m, w in tgt.items()}, cost
+
+    def simulate(b, mode):
+        val, c0 = rebalance({"CASH": 100.0}, target(b, avail(0)))
+        eq, nreb, cost = [sum(val.values())], 0, c0
+        for i in range(1, n):
+            for m in val:
+                if m == "CASH":
+                    val[m] *= 1 + cash_daily
+                else:
+                    a, c = px[m][i - 1], px[m][i]
+                    if a is not None and c is not None:
+                        val[m] *= c / a
+            last = i == n - 1
+            month_end = (not last) and mon[i + 1] != mon[i]
+            if month_end and mode != "none":
+                go = False
+                if mode == "rule" and mon[i] in (6, 12):
+                    tgt = target(b, avail(i))
+                    go = out_of_band(b, val) or set(tgt) != set(val)
+                elif mode == "annual" and mon[i] == 12:
+                    tgt = target(b, avail(i))
+                    go = True
+                if go:
+                    val, c = rebalance(val, tgt)
+                    nreb += 1
+                    cost += c
+            eq.append(sum(val.values()))
+        return eq, nreb, cost
+
+    def days(a, b):
+        return (dt.date.fromisoformat(b) - dt.date.fromisoformat(a)).days
+
+    def metrics(eq, nreb, cost):
+        rets = [eq[i] / eq[i - 1] - 1 for i in range(1, n)]
+        mean = sum(rets) / len(rets)
+        sd = math.sqrt(sum((r - mean) ** 2 for r in rets) / (len(rets) - 1))
+        years = days(dates[0], dates[-1]) / 365.25
+        cagr = (eq[-1] / 100.0) ** (1 / years) - 1
+        vol = sd * math.sqrt(TRADING_DAYS)
+        peak, pi, mdd, mp, mt = -1.0, 0, 0.0, 0, 0
+        for i, v in enumerate(eq):
+            if v > peak:
+                peak, pi = v, i
+            dd = v / peak - 1
+            if dd < mdd:
+                mdd, mp, mt = dd, pi, i
+        rec = next((i for i in range(mt, n) if eq[i] >= eq[mp]), None)
+        recov = "約 %d 個月" % round(days(dates[mp], dates[rec]) / 30.4375) if rec is not None else "尚未回到前高"
+        yearly, prev = [], 100.0
+        for i in range(n):
+            if i == n - 1 or yr[i + 1] != yr[i]:
+                yearly.append(round((eq[i] / prev - 1) * 100, 2))
+                prev = eq[i]
+        monthly = [100.0]
+        for i in range(n):
+            if i == n - 1 or mon[i + 1] != mon[i]:
+                monthly.append(round(eq[i], 1))
+        return {"cagr": round(cagr * 100, 2), "vol": round(vol * 100, 2),
+                "sharpe": round((cagr - P["cash_rate"]) / vol, 2) if vol > 0 else 0.0,
+                "mdd": round(mdd * 100, 2), "recov": recov, "total": round(eq[-1] - 100.0, 1),
+                "n": nreb, "cost": round(cost, 3), "yearly": yearly, "monthly": monthly}
+
+    def episode_dd(eq, d0, d1):
+        peak, worst, seen = None, 0.0, False
+        for i, d in enumerate(dates):
+            if d < d0 or d > d1:
+                continue
+            seen = True
+            peak = eq[i] if peak is None or eq[i] > peak else peak
+            worst = min(worst, eq[i] / peak - 1)
+        return round(worst * 100, 2) if seen else None
+
+    return simulate, metrics, episode_dd
+
+
+def run_backtests(dates, px_spliced, px_actual, cfg, prev_series):
+    P, bond = cfg, set(cfg["bond_tickers"])
+    s0 = next(i for i, d in enumerate(dates) if d >= cfg["start"])
+    D = dates[s0:]
+    X = {t: v[s0:] for t, v in px_spliced.items()}
+    simulate, metrics, episode_dd = make_engine(D, X, P, bond)
+    r0 = next(i for i, d in enumerate(dates) if d >= cfg["recent_start"])
+    D2 = dates[r0:]
+    X2 = {t: v[r0:] for t, v in px_actual.items()}
+    simulate2, metrics2, _ = make_engine(D2, X2, P, bond)
+
+    series = {}
+    for key, b in cfg["schemes"].items():
+        main_mode = "none" if key == "R" else "rule"
+        eq, nreb, cost = simulate(b, main_mode)
+        m = metrics(eq, nreb, cost)
+        dd = []
+        for k, ep in enumerate(cfg["episodes"]):
+            v = episode_dd(eq, ep["from"], ep["to"])
+            if v is None:                                  # 該期間還沒有資料：沿用前次數字
+                old = (prev_series.get(key) or {}).get("dd") or []
+                v = old[k] if k < len(old) else 0.0
+            dd.append(v)
+        e2, n2, c2 = simulate2(b, main_mode)
+        m2 = metrics2(e2, n2, c2)
+        item = {"m": [m["cagr"], m["vol"], m["sharpe"], m["mdd"], m["recov"], m["total"], m["n"], m["cost"]],
+                "yr": m["yearly"], "dd": dd, "r": [m2["cagr"], m2["vol"], m2["mdd"], m2["sharpe"]]}
+        if key != "R":
+            alt = []
+            for mode in ("annual", "none"):
+                ea, na, ca = simulate(b, mode)
+                ma = metrics(ea, na, ca)
+                alt.append([ma["cagr"], ma["mdd"], ma["n"], ma["cost"]])
+            item["alt"] = alt
+            item["g"] = m["monthly"]
+        series[key] = item
+    return {"start": D[0], "end": D[-1], "recent_start": D2[0],
+            "episodes": [e["name"] for e in cfg["episodes"]], "series": series}
+
+
+def validate(dates, px_actual, ref):
+    """各 ETF 年度含息報酬與 MoneyDJ 參考值比對。"""
+    rows = []
+    for t, by_year in ref.items():
+        ye = {}
+        for d, v in zip(dates, px_actual[t]):
+            if v is not None:
+                ye[d[:4]] = v
+        for y, r in by_year.items():
+            p = str(int(y) - 1)
+            if y in ye and p in ye:
+                calc = (ye[y] / ye[p] - 1) * 100
+                rows.append({"ticker": t, "year": int(y), "calc": round(calc, 2), "ref": r, "diff": round(calc - r, 2)})
+    return rows
+
+
+def trailing_yield(close, divs, end):
+    """近 12 個月配息合計除以最新收盤價（%）。"""
+    last_d = max(d for d in close if d <= end)
+    since = (dt.date.fromisoformat(last_d) - dt.timedelta(days=365)).isoformat()
+    tot = sum(v for d, v in divs if since < d <= last_d)
+    return round(tot / close[last_d] * 100, 2), close[last_d]
+
+
+# ------------------------------------------------------------------ 主流程
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--force", action="store_true", help="結果與前次差距過大時仍然寫入")
+    args = ap.parse_args()
+    with open(CONFIG, encoding="utf-8") as f:
+        cfg = json.load(f)
+    prev = {}
+    if os.path.exists(OUT):
+        with open(OUT, encoding="utf-8") as f:
+            prev = json.load(f)
+    prev_series = (prev.get("bt") or {}).get("series") or {}
+    warnings = []
+
+    fetch_from = (dt.date.fromisoformat(cfg["start"]) - dt.timedelta(days=45)).isoformat()
+    core = sorted({m for b in cfg["schemes"].values() for _, mem in b.values() for m in mem if m != "CASH"})
+    tw_proxy = sorted({p["proxy"] for p in cfg["proxies"].values() if p["market"] == "TW"})
+    us_proxy = sorted({p["proxy"] for p in cfg["proxies"].values() if p["market"] == "US"})
+
+    tr, close, divs = {}, {}, {}
+    for t in sorted(set(core) | set(tw_proxy)):
+        tr[t], close[t], divs[t] = tw_total_return(t, fetch_from, cfg["splits"])
+        print("台股 %-7s %s ~ %s，%d 筆，除息 %d 次" % (t, min(tr[t]), max(tr[t]), len(tr[t]), len(divs[t])))
+    us = {t: us_adjusted(t, fetch_from) for t in us_proxy}
+    for t in us_proxy:
+        print("美股 %-7s %s ~ %s，%d 筆" % (t, min(us[t]), max(us[t]), len(us[t])))
+    fx = usd_twd(fetch_from)
+    print("美元匯率 %s ~ %s，%d 筆" % (min(fx), max(fx), len(fx)))
+
+    dates = sorted(d for d in tr["0050"] if d >= cfg["start"])      # 以 0050 的交易日為準
+    px_actual = {t: on_dates(tr[t], dates) for t in core}
+    fx_on = on_dates(fx, dates)
+    px_spliced = {}
+    for t in core:
+        p = cfg["proxies"].get(t)
+        if p is None:
+            px_spliced[t] = px_actual[t]
+        elif p["market"] == "TW":
+            px_spliced[t] = splice(px_actual[t], on_dates(tr[p["proxy"]], dates), p["drag"])
+        else:
+            # 台股收盤時，美股最新的收盤價是前一個交易日的，乘上當天的台銀即期匯率換成新台幣
+            usd = on_dates(us[p["proxy"]], dates, strictly_before=True)
+            twd = [a * b if a is not None and b is not None else None for a, b in zip(usd, fx_on)]
+            px_spliced[t] = splice(px_actual[t], twd, p["drag"])
+
+    checks = validate(dates, px_actual, cfg["reference_annual"])
+    g = cfg["guard"]
+    flagged = [c for c in checks if abs(c["diff"]) > g["max_reference_diff"]]
+    print("年度報酬比對 %d 筆，差距超過 %.1f 個百分點 %d 筆" % (len(checks), g["max_reference_diff"], len(flagged)))
+    for c in flagged:
+        print("  注意 %(ticker)s %(year)d：計算 %(calc).2f%%，參考 %(ref).2f%%" % c)
+    if len(flagged) > g["max_reference_flags"] and not args.force:
+        sys.exit("還原後的年度報酬與參考值差距過大，疑似資料有問題，未寫入。確認無誤後可加 --force。")
+
+    bt = run_backtests(dates, px_spliced, px_actual, cfg, prev_series)
+    for k in ("A", "B", "C", "R"):
+        m = bt["series"][k]["m"]
+        print("方案 %s：年化 %6.2f%%  波動 %5.2f%%  最大回撤 %7.2f%%  夏普 %.2f  調整 %d 次" % (k, m[0], m[1], m[3], m[2], m[6]))
+        old = (prev_series.get(k) or {}).get("m")
+        if old and abs(old[0] - m[0]) > g["max_cagr_shift"] and not args.force:
+            sys.exit("方案 %s 的年化報酬與前次相差 %.2f 個百分點，超過門檻，未寫入。確認無誤後可加 --force。" % (k, m[0] - old[0]))
+
+    yields = dict(prev.get("yields") or {})
+    prices = dict(prev.get("prices") or {})
+    for t in cfg["yield_tickers"]:
+        try:
+            if t not in close:
+                _, close[t], divs[t] = tw_total_return(t, (dt.date.fromisoformat(bt["end"]) - dt.timedelta(days=420)).isoformat(), cfg["splits"])
+            y, c = trailing_yield(close[t], divs[t], bt["end"])
+            yields[t], prices[t] = y, c
+        except Exception as e:                            # noqa: BLE001  單一標的失敗時沿用前次數字
+            warnings.append("%s 殖利率沿用前次數字（%s）" % (t, e))
+    for t in core:
+        if t in close:
+            prices[t] = close[t][max(close[t])]
+
+    out = {"updated_at": dt.datetime.now(TPE).isoformat(timespec="seconds"), "data_end": bt["end"],
+           "source": "FinMind 開放資料（台股股價與除息、美股還原價、台灣銀行美元即期匯率）",
+           "errors": [], "warnings": warnings, "bt": bt, "yields": yields, "prices": prices,
+           "validation": {"rows": len(checks), "flagged": flagged}}
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    with open(OUT, "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+    print("已寫入 %s（資料至 %s）" % (os.path.relpath(OUT, ROOT), bt["end"]))
+    for w in warnings:
+        print("提醒：" + w)
+
+
+if __name__ == "__main__":
+    main()

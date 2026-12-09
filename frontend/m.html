@@ -1,0 +1,20 @@
+<nav id="mnav" aria-label="分頁">
+  <button type="button" data-t="home"><i></i>總覽</button>
+  <button type="button" data-t="bt"><i></i>回測</button>
+  <button type="button" data-t="etf"><i></i>標的</button>
+  <button type="button" data-t="calc"><i></i>試算</button>
+  <button type="button" data-t="more"><i></i>更多</button>
+</nav>
+<div class="sheet" id="setSheet" role="dialog" aria-modal="true" aria-labelledby="setTitle"><div class="box">
+  <h3 id="setTitle">外觀設定</h3>
+  <div class="row" id="setTheme"></div>
+  <div class="row" id="setFont"></div>
+  <div class="row"><span id="setReset"></span><span style="flex:1"></span><button type="button" class="btn primary" id="setClose">完成</button></div>
+</div></div>
+<div class="sheet" id="copySheet" role="dialog" aria-modal="true" aria-labelledby="copyTitle"><div class="box">
+  <h3 id="copyTitle">複製內容</h3>
+  <p class="muted" style="margin:0 0 8px;font-size:13px">這個環境不能直接存檔。按「複製全部」後，貼到記事本、試算表或訊息裡。</p>
+  <textarea id="copyText" readonly aria-label="輸出內容"></textarea>
+  <div class="row"><button type="button" class="btn primary" id="copyBtn">複製全部</button><span style="flex:1"></span><button type="button" class="btn" id="copyClose">關閉</button></div>
+</div></div>
+<div id="toast" role="status"></div>

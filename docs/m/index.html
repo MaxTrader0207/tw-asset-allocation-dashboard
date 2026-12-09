@@ -1,0 +1,1371 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="m">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台股資產配置試算儀表板（手機版）</title>
+<style>
+:root{
+  color-scheme: light; --fs:1;
+  --page:#f9f9f9; --surface:#ffffff; --ink:#191919; --ink2:#666666;
+  --grid:#e7e7e7; --axis:#c2c2c2; --border:rgba(11,11,11,.10); --wash:rgba(11,11,11,.04);
+  --accent:#257de0; --accent-wash:rgba(37,125,224,.10);
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac; --s6:#008a17; --s7:#6a4ce2;
+  --on4:#0b0b0b; --warn:#fbb315;
+}
+:root[data-theme="sepia"]{--page:#f4efe4; --surface:#fbf7ee; --ink:#2b2620; --ink2:#6b6257; --grid:#e6dfd0; --axis:#c9bfac}
+:root[data-theme="night"],:root[data-theme="graphite"],:root[data-theme="navy"],:root[data-theme="black"]{
+  color-scheme: dark;
+  --page:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c;
+  --grid:#303030; --axis:#474747; --border:rgba(255,255,255,.12); --wash:rgba(255,255,255,.06);
+  --accent:#338ced; --accent-wash:rgba(51,140,237,.18);
+  --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#0aac23; --s7:#9887ef;
+  --on4:#ffffff;
+}
+:root[data-theme="graphite"]{--page:#1f2226; --surface:#2a2e33; --ink:#eef0f2; --ink2:#a3a9b1; --grid:#3a3f46; --axis:#555b63}
+:root[data-theme="navy"]{--page:#0c1a2e; --surface:#13243d; --ink:#eaf1fb; --ink2:#9fb2cc; --grid:#223654; --axis:#3a5173}
+:root[data-theme="black"]{--page:#000000; --surface:#0d0d0d; --ink:#f2f2f2; --ink2:#9c9c9c; --grid:#262626; --axis:#404040}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--page);color:var(--ink);
+  font-family:system-ui,-apple-system,"Segoe UI","PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;
+  font-size:calc(15px*var(--fs,1));line-height:1.6}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 20px 56px}
+header h1{font-size:calc(26px*var(--fs,1));line-height:1.3;margin:0 0 6px;font-weight:650;text-wrap:balance}
+header p{margin:0;color:var(--ink2);max-width:70ch}
+.meta{font-size:calc(13px*var(--fs,1));color:var(--ink2);margin-top:8px}
+.red{color:#c62828;color:light-dark(#c62828,#ff8a80);font-weight:700}
+p.official{margin:2px 0 8px;font-size:calc(13px*var(--fs,1));color:var(--ink2);line-height:1.7}
+.official .warn-inline{margin:0 6px 0 0}
+.warn-inline{display:inline-block;background:#fff176;color:#b71c1c;font-weight:600;padding:2px 8px;border-radius:4px;margin-top:4px}
+#sec-warn{background:#fff176;border-color:#f2c200}
+#sec-warn h2,#sec-warn li,#sec-warn p,#sec-warn ul{color:#b71c1c}
+#sec-warn li::marker{color:#b71c1c}
+.controls{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:flex-end;margin:22px 0 18px;
+  padding:14px 16px;background:var(--surface);border:1px solid var(--border);border-radius:10px}
+.controls label{display:block;font-size:calc(12px*var(--fs,1));color:var(--ink2);margin-bottom:4px}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.seg button{font:inherit;font-size:calc(14px*var(--fs,1));padding:7px 14px;border:0;background:transparent;color:var(--ink);cursor:pointer}
+.seg button+button{border-left:1px solid var(--border)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:#fff;font-weight:600}
+.seg button:focus-visible,input:focus-visible,.block:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input[type=number],input.num{font:inherit;font-size:calc(14px*var(--fs,1));padding:7px 10px;width:150px;border:1px solid var(--border);
+  border-radius:8px;background:var(--surface);color:var(--ink);font-variant-numeric:tabular-nums}
+input.narrow{width:84px}
+.fhint{display:block;margin-top:4px;font-size:calc(12px*var(--fs,1));color:var(--ink2);max-width:230px;line-height:1.45}
+.fhint.bad{color:#c62828;color:light-dark(#c62828,#ff8a80);font-weight:600}
+input.bad{border-color:#c62828!important;border-color:light-dark(#c62828,#ff8a80)!important}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:18px 18px 16px;margin-top:16px}
+.card h2{font-size:calc(17px*var(--fs,1));margin:0 0 2px;font-weight:650}
+.card .sub{color:var(--ink2);font-size:calc(13px*var(--fs,1));margin:0 0 14px;max-width:80ch}
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:16px}
+.tile{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
+.tile .l{font-size:calc(12px*var(--fs,1));color:var(--ink2)}
+.tile .v{font-size:calc(26px*var(--fs,1));font-weight:650;line-height:1.25}
+.tile .d{font-size:calc(12px*var(--fs,1));color:var(--ink2)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:calc(13px*var(--fs,1));color:var(--ink2);margin-bottom:12px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:10px;height:10px;border-radius:3px;flex:none}
+.barrow{display:grid;grid-template-columns:118px 1fr;gap:12px;align-items:center;padding:7px 8px;border-radius:8px}
+.barrow.on{background:var(--accent-wash)}
+.barrow .name{font-size:calc(14px*var(--fs,1))}
+.barrow .name b{font-weight:650}
+.barrow .name small{display:block;color:var(--ink2);font-size:calc(12px*var(--fs,1))}
+.bar{display:flex;gap:2px;height:28px;min-width:0}
+.block{height:28px;border-radius:4px;display:flex;align-items:center;padding-left:6px;font-size:calc(12px*var(--fs,1));
+  font-weight:600;color:#fff;white-space:nowrap;min-width:0;cursor:default;font-variant-numeric:tabular-nums}
+.block.k4{color:var(--on4)}
+.block:hover{filter:brightness(1.08)}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:calc(14px*var(--fs,1))}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--grid);vertical-align:top}
+thead th{font-size:calc(12px*var(--fs,1));color:var(--ink2);font-weight:600;border-bottom:1px solid var(--axis);white-space:nowrap}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.sel,th.sel{background:var(--accent-wash)}
+tr.total td{font-weight:650;border-bottom:0}
+td .sw{display:inline-block;margin-right:8px;vertical-align:baseline}
+.muted{color:var(--ink2)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid2>.card{margin-top:16px}
+.grid2>*{min-width:0}
+ol,ul{margin:0;padding-left:20px}
+li{margin:4px 0}
+.note{font-size:calc(13px*var(--fs,1));color:var(--ink2);margin:12px 0 0}
+.flag{display:inline-flex;align-items:center;gap:6px;font-size:calc(13px*var(--fs,1))}
+.flag i{width:9px;height:9px;border-radius:50%;background:var(--warn);display:inline-block;flex:none}
+.tag{display:inline-block;font-size:calc(12px*var(--fs,1));padding:1px 7px;border:1px solid var(--border);border-radius:999px;color:var(--ink2);margin-right:4px;white-space:nowrap}
+.tag.hit{background:var(--accent-wash);color:var(--ink);border-color:transparent}
+#tip{position:fixed;z-index:10;pointer-events:none;background:var(--surface);color:var(--ink);border:1px solid var(--border);
+  border-radius:8px;padding:8px 10px;font-size:calc(13px*var(--fs,1));box-shadow:0 6px 20px rgba(0,0,0,.18);display:none;max-width:260px}
+#tip b{display:block}
+#tip span{color:var(--ink2)}
+a{color:var(--accent)}
+footer{margin-top:22px;font-size:calc(12px*var(--fs,1));color:var(--ink2)}
+
+#btSum td:first-child,#btYear td:first-child,#btDD td:first-child,#btReb td:first-child,#btRecent td:first-child{white-space:nowrap}
+
+#divTable input{width:70px;padding:4px 6px;text-align:right}
+#etfTable{min-width:940px}
+#etfTable td{font-size:calc(13px*var(--fs,1))}
+#etfTable td:first-child,#etfTable td:nth-child(3){white-space:nowrap}
+#etfTable th,#etfTable td{padding:8px 7px}
+#etfTable td:nth-child(6){min-width:220px}
+#etfTable td:nth-child(8){min-width:190px}
+#etfTable td:nth-child(2){white-space:nowrap}
+.chartbox{position:relative;margin:6px 0 10px}
+.chartbox svg{display:block;width:100%;height:auto;overflow:visible}
+.ax{font-size:calc(12px*var(--fs,1));fill:var(--ink2);font-variant-numeric:tabular-nums}
+.endl{font-size:calc(12px*var(--fs,1));fill:var(--ink);font-weight:600}
+.keyline{display:inline-block;width:16px;height:0;border-top:2px solid var(--ink2);vertical-align:middle}
+.keyline.on{border-top-color:var(--accent);border-top-width:3px}
+
+.topbar{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--border)}
+.topbar .in{max-width:1120px;margin:0 auto;padding:8px 20px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font-size:calc(13px*var(--fs,1))}
+.tb-group{display:flex;align-items:center;gap:6px}
+.tb-label{color:var(--ink2)}
+.tb-spacer{flex:1}
+.btn{font:inherit;font-size:calc(13px*var(--fs,1));padding:5px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--ink);cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--wash)}
+.btn:focus-visible,.swatch:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn.primary{background:var(--accent);color:#fff;border-color:transparent;font-weight:600}
+.swatch{width:22px;height:22px;border-radius:50%;border:1px solid var(--axis);cursor:pointer;padding:0}
+.swatch[aria-pressed="true"]{outline:2px solid var(--accent);outline-offset:2px}
+input[type=color]{width:28px;height:24px;padding:0;border:1px solid var(--border);border-radius:6px;background:none;cursor:pointer}
+#fsLabel{min-width:42px;text-align:center;font-variant-numeric:tabular-nums}
+.menu-wrap{position:relative}
+.menu{position:absolute;right:0;top:calc(100% + 4px);z-index:30;min-width:200px;background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.2);padding:4px;display:none}
+.menu.open{display:block}
+.menu button{display:block;width:100%;text-align:left;font:inherit;font-size:calc(13px*var(--fs,1));padding:7px 10px;border:0;background:none;color:var(--ink);border-radius:6px;cursor:pointer;white-space:nowrap}
+.menu button:hover,.menu button:focus-visible{background:var(--wash);outline:none}
+.card{position:relative}
+.card>.exp{position:absolute;top:14px;right:14px}
+.card>h2{padding-right:96px}
+.tiles-head{display:flex;justify-content:space-between;align-items:center;margin-top:18px}
+.tiles-head b{font-size:calc(15px*var(--fs,1))}
+.tiles{margin-top:8px}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:none;align-items:flex-start;justify-content:center;padding:4vh 16px;overflow:auto}
+.modal.open{display:flex}
+.modal .box{background:var(--surface);color:var(--ink);border-radius:14px;max-width:880px;width:100%;padding:22px 26px 26px;border:1px solid var(--border)}
+.modal .head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.modal h2{font-size:calc(20px*var(--fs,1));margin:0}
+.guide h3{font-size:calc(16px*var(--fs,1));margin:22px 0 6px;font-weight:650}
+.guide p{margin:6px 0;max-width:76ch}
+.guide table{font-size:calc(13px*var(--fs,1));margin-top:6px}
+.guide-nav{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}
+.guide-start{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0 4px;padding:12px 14px;background:var(--accent-wash);border-radius:10px}
+.linklike{font:inherit;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}
+#tourBlock{position:fixed;inset:0;z-index:59;display:none}
+#tourHi{position:fixed;z-index:60;border-radius:10px;box-shadow:0 0 0 9999px rgba(0,0,0,.6);outline:2px solid var(--accent);pointer-events:none;display:none}
+#tourPop{position:fixed;z-index:61;width:340px;max-width:calc(100vw - 24px);background:var(--surface);color:var(--ink);border:1px solid var(--border);border-radius:12px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.35);display:none}
+#tourPop h4{margin:0 0 6px;font-size:calc(15px*var(--fs,1))}
+#tourPop p{margin:0 0 12px;font-size:calc(13px*var(--fs,1));color:var(--ink)}
+#tourPop .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#tourPop .step{font-size:calc(12px*var(--fs,1));color:var(--ink2)}
+#hint{position:fixed;right:16px;bottom:82px;z-index:40;background:var(--surface);color:var(--ink);border:1px solid var(--border);border-radius:12px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.2);max-width:300px;font-size:calc(13px*var(--fs,1));display:none}
+#hint .row{display:flex;gap:8px;margin-top:8px}
+#toTop{position:fixed;right:18px;bottom:24px;z-index:35;width:46px;height:46px;border-radius:50%;border:1px solid var(--border);background:var(--accent);color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;font:inherit;font-size:calc(11px*var(--fs,1));line-height:1.1;box-shadow:0 6px 18px rgba(0,0,0,.25);opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .18s,transform .18s,visibility .18s}
+#toTop.show{opacity:1;visibility:visible;transform:none}
+#toTop:hover{filter:brightness(1.1)}
+#toTop:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#toTop b{font-size:calc(16px*var(--fs,1));line-height:1}
+@media (prefers-reduced-motion:reduce){#toTop{transition:none}}
+@media (max-width:860px){
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid2{grid-template-columns:1fr}
+  .barrow{grid-template-columns:1fr}
+}
+@media print{.controls,#tip,.topbar,.exp,.modal,#hint,#tourBlock,#tourHi,#tourPop,#toTop{display:none !important}.card,.tile{break-inside:avoid}
+  body.print-one .wrap>*{display:none}
+  body.print-one .wrap>.print-target,body.print-one .wrap>.has-target{display:block}
+  body.print-one .has-target>*{display:none}
+  body.print-one .has-target>.print-target{display:block}
+}
+/* ===== 手機版 ===== */
+html.m,html.m *{touch-action:manipulation}
+html.m body{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px));overflow-x:hidden}
+.m .wrap{padding:12px 12px 20px;max-width:680px}
+.m header h1{font-size:calc(20px*var(--fs,1));margin-bottom:4px}
+.m header p{font-size:calc(14px*var(--fs,1))}
+.m .topbar .in{padding:8px 12px 0;gap:8px;flex-wrap:nowrap}
+.m #mTitle{flex:1;min-width:0;font-weight:650;font-size:calc(15px*var(--fs,1));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.m .btn{min-height:38px;padding:7px 11px}
+.m #schemeRow{padding:8px 12px 8px;max-width:680px;margin:0 auto}
+.m .seg{display:flex;width:100%}
+.m .seg button{flex:1;padding:9px 2px;font-size:calc(13px*var(--fs,1));min-height:40px}
+.m .controls{margin:12px 0 10px;padding:12px;gap:12px}
+.m .controls>div{flex:1;min-width:130px}
+.m .controls input[type=number],.m .controls input.num{width:100%;min-height:40px;font-size:16px}
+.m .card{padding:14px 12px 12px;margin-top:12px}
+.m .card>.exp{top:10px;right:10px}
+.m .card>h2{font-size:calc(16px*var(--fs,1));padding-right:88px;min-height:40px;display:flex;align-items:center}
+.m .card>p.sub{margin-top:4px}
+.m .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.m .tile{padding:10px 12px}
+.m .tile .v{font-size:calc(22px*var(--fs,1))}
+.m .grid2{grid-template-columns:1fr;gap:0}
+.m .grid2>.card{margin-top:12px}
+.m .grid2>*{min-width:0}
+.m .tablewrap{max-width:100%}
+.m .barrow{grid-template-columns:1fr;gap:4px;padding:8px 6px}
+.m .block{font-size:calc(11px*var(--fs,1));padding-left:4px}
+.m th,.m td{padding:7px 6px}
+.m table{font-size:calc(13px*var(--fs,1))}
+.m [data-tab]{display:none}
+.m [data-tab].on{display:block}
+.m #allocTable th:nth-child(n+2):nth-child(-n+4):not(.sel),.m #allocTable td:nth-child(n+2):nth-child(-n+4):not(.sel){display:none}
+.m #etfTable{min-width:0}
+.m #btDD td:first-child{white-space:normal}
+.m #btYear td:first-child{white-space:nowrap}
+.m #btYear th,.m #btYear td{padding:7px 4px}
+.m #btYear th:last-child{white-space:normal}
+.m table.stack{display:block}
+.m table.stack thead{display:none}
+.m table.stack tbody{display:block}
+.m table.stack tr{display:block;border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-bottom:8px;background:var(--surface)}
+.m table.stack td{display:block;border:0;padding:4px 0;text-align:left;white-space:normal;min-width:0 !important}
+.m table.stack td::before{content:attr(data-label);display:block;font-size:calc(11px*var(--fs,1));color:var(--ink2);font-weight:400}
+.m table.stack td:empty{display:none}
+.m table.stack.kv td{display:flex;justify-content:space-between;align-items:baseline;gap:12px;text-align:right}
+.m table.stack.kv td::before{display:inline;flex:none;text-align:left;font-size:calc(12px*var(--fs,1))}
+.m table.stack.kv td:first-child{font-weight:650;font-size:calc(14px*var(--fs,1));justify-content:flex-start;text-align:left;padding-bottom:6px;border-bottom:1px solid var(--grid);margin-bottom:4px}
+.m table.stack.kv td:first-child::before{display:none}
+.m table.stack td.sel{background:none}
+.m table.stack tr.sel-row{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.m #divTable input{width:84px;min-height:36px;font-size:16px}
+.m .modal{padding:0}
+.m .modal .box{border-radius:0;min-height:100%;padding:16px 14px 90px;border:0}
+.m .guide-start{flex-direction:column;align-items:flex-start}
+.m #hint{left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom,0px));max-width:none}
+#mnav{position:fixed;left:0;right:0;bottom:0;z-index:25;display:flex;background:var(--surface);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom,0px)}
+#mnav button{flex:1;border:0;background:none;color:var(--ink2);font:inherit;font-size:calc(12px*var(--fs,1));padding:8px 2px 9px;min-height:56px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+#mnav button i{width:22px;height:4px;border-radius:2px;background:transparent;display:block}
+#mnav button[aria-current="page"]{color:var(--accent);font-weight:650}
+#mnav button[aria-current="page"] i{background:var(--accent)}
+#mnav button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.sheet{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.45);display:none;align-items:flex-end}
+.sheet.open{display:flex}
+.sheet .box{background:var(--surface);color:var(--ink);width:100%;border-radius:16px 16px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom,0px));max-height:86vh;overflow:auto}
+.sheet h3{margin:0 0 12px;font-size:calc(16px*var(--fs,1))}
+.sheet .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}
+.sheet .swatch{width:34px;height:34px}
+.sheet input[type=color]{width:40px;height:34px}
+.sheet textarea{width:100%;height:42vh;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--page);color:var(--ink);border:1px solid var(--border);border-radius:8px;padding:8px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(78px + env(safe-area-inset-bottom,0px));z-index:70;background:var(--ink);color:var(--surface);padding:9px 14px;border-radius:999px;font-size:calc(13px*var(--fs,1));display:none;max-width:calc(100vw - 32px);text-align:center}
+.m #tourPop{width:auto;left:12px !important;right:12px;max-width:none}
+
+.m table.stack.fold td{display:none}
+.m table.stack.fold td:nth-child(1),.m table.stack.fold td:nth-child(2){display:block}
+.m table.stack.fold td:nth-child(1){font-size:calc(11px*var(--fs,1));color:var(--ink2);padding:0}
+.m table.stack.fold td:nth-child(1)::before,.m table.stack.fold td:nth-child(2)::before{display:none}
+.m table.stack.fold td:nth-child(2){display:flex;justify-content:space-between;align-items:center;gap:8px;padding:2px 0 4px}
+.m table.stack.fold td:nth-child(2)::after{content:"展開 ▾";font-size:calc(12px*var(--fs,1));font-weight:400;color:var(--accent);flex:none}
+.m table.stack.fold tr.open td:nth-child(2)::after{content:"收合 ▴"}
+.m table.stack.fold tr.open td{display:block}
+.m table.stack.fold tr.open td:nth-child(2){display:flex}
+.m table.stack.fold tr{cursor:pointer}
+.m #etfTable.fold td:nth-child(4),.m #etfTable.fold td:nth-child(5){display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.m #etfTable.fold td:nth-child(4)::before,.m #etfTable.fold td:nth-child(5)::before{display:inline;font-size:calc(12px*var(--fs,1))}
+.m #instTable.fold td:nth-child(4){display:block}
+.m #instTable.fold td:nth-child(4)::before{display:none}
+.fold-hint{font-size:calc(12px*var(--fs,1));color:var(--ink2);margin:0 0 8px}
+.m #glbTable th:nth-child(4),.m #glbTable td:nth-child(4){display:none}
+.m #glbTable td:first-child{white-space:normal !important}
+.m #toTop{right:12px;bottom:calc(74px + env(safe-area-inset-bottom,0px));width:44px;height:44px}
+
+/* ---- 2026/12/9 手機版檢查後的修正 ---- */
+.m .controls .fhint{margin:4px 0 2px}
+.m .controls>div+div{margin-top:2px}
+.m #allocTable{font-size:calc(12.5px*var(--fs,1))}
+.m #allocTable th,.m #allocTable td{padding:8px 4px;white-space:nowrap}
+.m #btYear,.m #btDD{font-size:calc(12.5px*var(--fs,1));width:100%}
+.m #btYear th,.m #btYear td,.m #btDD th,.m #btDD td{padding:7px 3px;white-space:nowrap}
+.m #btDD td:first-child,.m #btYear td:first-child{white-space:nowrap;line-height:1.3}
+.m #btDD td:first-child small,.m #btYear td:first-child small{display:block;color:var(--ink2);font-size:calc(11px*var(--fs,1))}
+.m #glbTable{table-layout:fixed;width:100%;min-width:0}
+.m #glbTable th,.m #glbTable td{white-space:normal !important;overflow-wrap:anywhere;padding:7px 5px;vertical-align:top}
+.m #glbTable th:nth-child(1),.m #glbTable td:nth-child(1){width:24%}
+.m #glbTable th:nth-child(2),.m #glbTable td:nth-child(2){width:44%}
+.m #glbTable th:nth-child(3),.m #glbTable td:nth-child(3){width:32%}
+.m #goldEx{font-size:calc(12.5px*var(--fs,1));width:100%}
+.m #goldEx th{white-space:normal}
+.m #goldEx th,.m #goldEx td{padding:7px 4px}
+.m #src li{padding:3px 0}
+.m #src a{display:inline-block;padding:7px 2px;margin:-4px 0}
+.m #btDD td:first-child{white-space:normal;min-width:62px}
+@media (max-width:375px){
+  .m #allocTable,.m #btYear,.m #btDD,.m #goldEx{font-size:calc(11.5px*var(--fs,1))}
+  .m #allocTable th,.m #allocTable td{padding:8px 3px}
+  .m #btYear th,.m #btYear td,.m #btDD th,.m #btDD td{padding:7px 2px}
+}
+.m .controls{row-gap:18px}
+
+</style>
+</head>
+<body>
+<div class="topbar" id="topbar"><div class="in">
+  <button type="button" class="btn primary" id="btnGuide">使用指引</button>
+  <div class="tb-group" id="themeGroup" role="group" aria-label="背景顏色"><span class="tb-label">背景</span></div>
+  <div class="tb-group" role="group" aria-label="字型大小"><span class="tb-label">字型</span>
+    <button type="button" class="btn" id="fsDown" aria-label="縮小字型">A−</button><span id="fsLabel">100%</span><button type="button" class="btn" id="fsUp" aria-label="放大字型">A＋</button></div>
+  <button type="button" class="btn" id="btnReset">還原預設</button>
+  <span class="tb-spacer"></span>
+  <div class="menu-wrap" id="allExp"></div>
+</div></div>
+<div class="wrap">
+<header>
+  <h1>台股資產配置試算儀表板</h1>
+  <div class="meta">資料更新日期：<span id="mUpd">2026 年 12 月 9 日</span> · 回測期間 <span id="mBt">2008 年 1 月至 2026 年 12 月 8 日</span><span id="mSrc"></span><br><span class="warn-inline">投資警語：本頁是資訊整理，不是個人化投資建議；投資有風險，過去績效不代表未來報酬。</span></div>
+</header>
+
+<section class="controls" id="sec-ctl" aria-label="檢視設定">
+  <div>
+    <label id="lblScheme">檢視方案</label>
+    <div class="seg" role="group" aria-labelledby="lblScheme" id="schemeSeg"></div>
+  </div>
+  <div>
+    <label for="amt">投入金額（新台幣元）</label>
+    <input type="text" id="amt" class="num" value="1,000,000" inputmode="numeric" autocomplete="off" maxlength="17" aria-describedby="amtHint">
+    <small class="fhint" id="amtHint" data-base="可輸入 1 萬～10 億元">可輸入 1 萬～10 億元</small>
+  </div>
+  <div>
+    <label for="tsm">市值型 ETF 的台積電權重（%）</label>
+    <input type="number" id="tsm" class="narrow" min="10" max="80" step="0.1" value="59.6" inputmode="decimal" aria-describedby="tsmHint">
+    <small class="fhint" id="tsmHint" data-base="可輸入 10%～80%">可輸入 10%～80%</small>
+  </div>
+</section>
+
+<section id="sec-tiles" data-exp>
+<div class="tiles-head"><b>關鍵指標</b></div>
+<section class="tiles" id="tiles" aria-live="polite"></section>
+<p class="note" style="margin:10px 2px 0">台積電估計占比＝台股市值型權重 × 上方輸入的台積電權重（預設 59.6%，取自 0050 在 2026 年 12 月 7 日的數字）；高股息 ETF 與 009826 內的台積電持股沒有計入（009826 的台積電權重為 1.70%，影響不到 0.5 個百分點）。美元資產沒有匯率避險，台幣升值時會出現匯損；黃金以美元計價，同樣受匯率影響。</p>
+</section>
+
+<section class="card" id="sec-bars" data-exp>
+  <h2>三方案配置比較</h2>
+  <p class="sub">每條橫條是一個方案的 100%，色塊寬度等於該類資產的權重。點一下色塊可看金額。</p>
+  <div class="legend" id="legend"></div>
+  <div id="bars"></div>
+</section>
+
+<section class="card" id="sec-alloc" data-exp>
+  <h2 id="allocTitle">配置明細</h2>
+  <p class="sub">金額依上方投入金額換算；再平衡區間是該類資產可容許的權重範圍，超出才調整。</p>
+  <div class="tablewrap"><table id="allocTable"></table></div>
+</section>
+
+<section class="card" id="sec-bt" data-exp>
+  <h2 id="btTitle">三方案回測（2008 年起）</h2>
+  <p class="sub">期間為 <span id="btPeriod">2008 年 1 月 2 日到 2026 年 12 月 8 日</span>，涵蓋金融海嘯。各 ETF 掛牌前的期間用同類資產代替，屬於模擬結果；股票比重越高，報酬、波動度與回撤都越大。</p>
+  <div class="tablewrap"><table id="btSum"></table></div>
+  <h3 style="font-size:calc(14px*var(--fs,1));margin:18px 0 0;font-weight:650">期初投入 100 元的累積價值（月底數值，對數刻度）</h3>
+  <div class="legend" id="btLegend" style="margin:6px 0 0"></div>
+  <div class="chartbox" id="btChart"></div>
+  <div class="grid2" style="gap:24px">
+    <div>
+      <h3 style="font-size:calc(14px*var(--fs,1));margin:14px 0 6px;font-weight:650">各年度報酬</h3>
+      <div class="tablewrap"><table id="btYear"></table></div>
+    </div>
+    <div>
+      <h3 style="font-size:calc(14px*var(--fs,1));margin:14px 0 6px;font-weight:650">八段下跌期間的最大跌幅（日資料）</h3>
+      <div class="tablewrap"><table id="btDD"></table></div>
+      <h3 style="font-size:calc(14px*var(--fs,1));margin:18px 0 6px;font-weight:650">2020 年起（全部用實際 ETF 資料）</h3>
+      <div class="tablewrap"><table id="btRecent"></table></div>
+    </div>
+  </div>
+  <h3 id="btRebTitle" style="font-size:calc(14px*var(--fs,1));margin:18px 0 6px;font-weight:650">三種再平衡方式比較</h3>
+  <div class="tablewrap"><table id="btReb"></table></div>
+  <p class="note"><b>掛牌前的替代資料：</b>多數 ETF 在 2008 年還沒掛牌，掛牌前的期間用下列資料接續，掛牌後一律用實際 ETF。高股息：00713 在 2017 年 9 月前、00878 在 2020 年 7 月前用 0056。海外股票：00646 在 2015 年 12 月前用美國的 SPY。美元短債：00719B 在 2018 年 2 月前用 SHY，00865B 在 2019 年 11 月前用 SHV。美國公債：00697B 在 2017 年 6 月前用 IEF，00679B 在 2017 年 1 月前用 TLT。黃金：00635U 在 2015 年 4 月前用 GLD。美國 ETF 以還原價乘上台灣銀行美元即期匯率換算成新台幣。</p>
+  <p class="note"><b>替代資料的校正：</b>我用兩者都有資料的期間比對，替代資料的年化報酬都比台灣掛牌的 ETF 高，差距是 SPY 0.96、SHV 0.32、IEF 0.28、TLT 0.10、SHY 0.09 個百分點，回測已逐年扣除這個差距；兩者週報酬的相關係數在 0.91 到 0.96 之間。黃金是例外：GLD 在 2015 年後每年比 00635U 高 4.52 個百分點，主要是高利率時期的期貨轉倉成本，不適用於 2008 到 2015 年的低利率環境，所以改用每年扣 1.5 個百分點的假設值。</p>
+  <p class="note"><b>驗證與其他假設：</b>還原後 0056 在 2008 年為 -48.2%、2009 年為 +89.5%，與公開報導的數字相符；2021 至 2025 年各 ETF 的年度報酬與 MoneyDJ 的差距都在 0.01 個百分點以內。每年 6 月底與 12 月底檢視，超出門檻就全部調回目標權重；手續費 0.1425% 打六折，股票型與黃金 ETF 賣出課 0.1% 證交稅，債券 ETF 免稅；台幣現金以年息 1.5% 的假設值計算，實際利率在 2008 年較高、2009 年後較低。未計入所得稅與二代健保補充保費。股價與除息資料取自 FinMind 開放資料，0050 在 2025 年 6 月的一拆四已調整。</p>
+  <p class="note"><b>解讀時要注意：</b>2008 到 2017 年大部分是替代資料，數字是「如果當時有這些 ETF」的估計，不是實際可得的報酬。<span id="btRead">把 2008 年納入後，方案 C 的最大回撤是 32.6%，方案 A 是 12.8%，只持有 0050 是 52.4%，回到前高分別花了約 17、16 與 31 個月。</span>過去績效不代表未來報酬。</p>
+</section>
+
+<section class="card" id="sec-inst" data-exp>
+  <h2 id="instTitle">標的對照</h2>
+  <p class="sub">只列 ETF 與存款工具，不列個股。產業占比會隨換股變動，括號內是資料日期。標示底色的方案標籤代表目前檢視的方案適用。</p>
+  <div class="tablewrap"><table id="instTable"></table></div>
+  <p class="note"><b>移出核心配置：</b>00751B 元大 AAA 至 A 公司債追蹤 20 年期以上公司債指數，同時有長債利率風險與信用利差風險，到 2026 年 11 月近五年年化含息報酬為 -2.57%，沒有降波動功能。0052 富邦科技在 2026 年初的台積電占比為 70.1%，與 0050 高度重疊。兆豐金、中華電、中信金、台積電等個股不列入配置層。</p>
+</section>
+
+<section class="card" id="sec-etf" data-exp>
+  <h2>ETF 最新成分權重與費用率</h2>
+  <p class="official note">本表是 2026 年 12 月從資訊網站整理的數字，成分權重、費用率與配息<b class="red">以各家投信官網公告為主</b>。</p>
+  <p class="sub">共 16 檔。市值型的台積電權重在 43% 到 60% 之間；高股息四檔的第一大產業都是金融。總管理費用最低的是美債與市值型，最高的是黃金與高股息。</p>
+  <div class="tablewrap"><table id="etfTable"></table></div>
+  <p class="note">資料取自 MoneyDJ 各 ETF 的基本資料與持股頁；規模最大的是 0050（約 2.4 兆元），最小的是 009814（約 17 億元）與 00697B（約 23 億元），009826 約 93 億元；持股日期多為 2026 年 12 月初，產業占比為 2026 年 10 月底。近 12 月殖利率是過去一年配息除以現價，高股息與部分市值型 ETF 在 2026 年的配息含有資本利得與收益平準金，不代表未來每年都配得出這個水準。009814 成立未滿一年，頁面上的總管理費用 0.10% 不是完整年度數字，表中改列經理費；009826 同樣未滿一年，表中是經理費加保管費。00635U 的頁面沒有總管理費用，表中是經理費 1.00% 加保管費 0.15%，轉倉成本另計。債券 ETF 持有的是指數內的美國公債，不列個別持債。</p>
+</section>
+
+<section class="card" id="sec-glb" data-exp>
+  <h2>海外股票：全球型 009826 取代 S&amp;P 500</h2>
+  <p class="sub">台股掛牌的全球市值型股票 ETF 目前只找到 009826 一檔。它把美國占比從 100% 降到 63%，前十大集中度從 36% 降到 22%，代價是費用較高、掛牌才四個月。</p>
+  <div class="tablewrap"><table id="glbTable"></table></div>
+  <h3 style="font-size:calc(14px*var(--fs,1));margin:16px 0 6px;font-weight:650">換成 009826 後，各方案的股票地區分布（占整體資產）</h3>
+  <div class="tablewrap"><table id="glbReg"></table></div>
+  <p class="note"><b>建議的用法：</b>海外股票部位以 009826 為首選，00646 或 009814 為替代。重視低費用與長期紀錄的人可以維持 S&amp;P 500，或兩者各半。買進 009826 前先看折溢價，2026 年 12 月 7 日的市價比淨值高 1.03%，溢價偏高時可以等收斂或分批買。</p>
+  <p class="note"><b>限制：</b>換成全球型後，美國與台灣以外的股票也只占整體資產的 3% 到 8%，三個方案仍以台股為主；要進一步分散，得調高海外股票的權重。009826 透過其他 ETF 持有中國、印度、馬來西亞與巴西的部位，不是直接持股。它不配息，海外股息在基金內扣稅後再投入。本頁的回測仍以 00646 代表海外股票，因為 009826 沒有足夠的歷史。</p>
+</section>
+
+<section class="card" id="sec-div" data-exp>
+  <h2 id="divTitle">配息試算</h2>
+  <p class="sub">以近 12 月殖利率估算目前檢視的方案，金額依上方投入金額換算。殖利率欄可以直接修改，用來試算較保守的情境。</p>
+  <div class="tablewrap"><table id="divTable"></table></div>
+  <p class="note">試算會跟著上方選的方案切換：方案 A 約 2.64%、方案 B 約 3.33%、方案 C 約 2.74%（以預設殖利率計算）。高股息 ETF 的殖利率（00713 的 7.21%、00878 的 11.72%、0056 的 11.14%）是近 12 個月實際配息除以現價，其中含資本利得與收益平準金，未必每年都有；可以改成 5% 之類的數字試算保守情境。009826、00865B 與黃金不配息，報酬全部反映在價格上。台幣現金的利率是假設值。</p>
+  <p class="note"><b>稅費提醒：</b>高股息與市值型 ETF 的配息含國內股利所得，單次給付達 2 萬元會扣 2.11% 的二代健保補充保費。美債 ETF 投資海外債券，配息屬海外所得，不扣補充保費，一申報戶全年海外所得達 100 萬元才需計入基本所得額。以上是一般性整理，實際稅負請以國稅局或會計師的說明為準。</p>
+</section>
+
+<section class="card" id="sec-gold" data-exp>
+  <h2>黃金存摺與黃金 ETF 的稅務差異</h2>
+  <p class="sub">黃金存摺的獲利要併入綜合所得稅；黃金 ETF 的買賣價差屬證券交易所得，目前停徵，只在賣出時繳 0.1% 證交稅。</p>
+  <div class="tablewrap"><table id="goldTable"></table></div>
+  <h3 style="font-size:calc(14px*var(--fs,1));margin:16px 0 6px;font-weight:650">獲利 10 萬元時的所得稅差異</h3>
+  <div class="tablewrap"><table id="goldEx"></table></div>
+  <p class="note">依據是財政部高雄國稅局對各類黃金投資課稅方式的說明，以及安永的個人投資稅務整理。00635U 是在證交所掛牌的期貨信託基金，買賣比照境內基金受益憑證處理；個案適用請向國稅局確認。黃金存摺的稅負取決於你當年度的綜所稅級距，長期持有後一次大額獲利會把所得推到較高級距，分年實現可以降低稅負。稅以外的成本另計：黃金 ETF 每年內扣 1.15% 加轉倉成本，黃金存摺沒有管理費但有買賣價差。</p>
+</section>
+
+<div class="grid2">
+  <section class="card" id="sec-reb" data-exp>
+    <h2>再平衡規則</h2>
+    <p class="sub">門檻數字是建議的起始值，回測依這套規則模擬。</p>
+    <ol>
+      <li>每半年檢視一次，固定在 6 月底與 12 月底。</li>
+      <li>目標權重 20% 以上的資產，偏離 5 個百分點才調整；低於 20% 的資產，偏離目標的四分之一才調整。</li>
+      <li>先用新投入的資金與收到的配息補足低於目標的資產，不夠再賣出超標的資產。</li>
+      <li>股票下跌需要加碼時，先動用台幣現金，再動用美元短債，最後才是公債。</li>
+      <li>每次檢視時重算台積電估計占比，超過 20% 就調降市值型。</li>
+      <li>高股息 ETF 換股後重看產業占比，確認仍符合所在方案的定位。</li>
+    </ol>
+  </section>
+  <section class="card" id="sec-fit" data-exp>
+    <h2>適用對象</h2>
+    <p class="sub">一般性的對應，主要看資金多久後要動用。</p>
+    <div class="tablewrap"><table id="fitTable"></table></div>
+  </section>
+</div>
+
+<section class="card" id="sec-src" data-exp>
+  <h2>資料來源</h2>
+  <p class="sub">多數取自財經媒體與資訊網站的整理，投資前請以投信官網為準。</p>
+  <ul id="src"></ul>
+</section>
+
+<section class="card" id="sec-warn" data-exp>
+  <h2>投資警語</h2>
+  <ul>
+    <li>本頁內容是資訊整理與試算工具，不構成任何投資建議、要約或招攬，也沒有考量個別投資人的財務狀況與風險承受度。</li>
+    <li>投資一定有風險，基金與 ETF 投資有賺有賠，申購前應詳閱公開說明書。</li>
+    <li>過去績效與回測結果不代表未來報酬，本頁不保證任何標的或配置的最低收益。</li>
+    <li>ETF 的配息可能來自收益平準金或本金，配息率不等於報酬率，過去的配息也不代表未來的配息。</li>
+    <li>海外股票、美元債券與黃金沒有匯率避險，新台幣升值時會產生匯兌損失。</li>
+    <li>債券 ETF 有利率風險與信用風險；期貨型的黃金 ETF 另有轉倉成本與追蹤誤差；ETF 的市價可能高於或低於淨值。</li>
+    <li>回測與近 12 月殖利率由後端程式定期重算；持股、費用與規模是 2026 年 12 月人工整理的數字，可能已經變動。</li>
+    <li>稅務規定可能修改，實際稅負依個人情況而定，請洽國稅局或會計師。</li>
+    <li>投資人應自行判斷並自負盈虧。</li>
+  </ul>
+</section>
+
+<footer>回測與殖利率資料由後端程式在每個交易日晚間更新。調整上方的方案、金額與台積電權重，所有表格會同步更新。背景與字型設定會存在這台裝置的瀏覽器裡。<span id="altLink"> · <a href="../?desktop">電腦版</a></span></footer>
+</div>
+<button type="button" id="toTop" aria-label="回到頁首" title="回到頁首"><b aria-hidden="true">↑</b>頁首</button>
+<nav id="mnav" aria-label="分頁">
+  <button type="button" data-t="home"><i></i>總覽</button>
+  <button type="button" data-t="bt"><i></i>回測</button>
+  <button type="button" data-t="etf"><i></i>標的</button>
+  <button type="button" data-t="calc"><i></i>試算</button>
+  <button type="button" data-t="more"><i></i>更多</button>
+</nav>
+<div class="sheet" id="setSheet" role="dialog" aria-modal="true" aria-labelledby="setTitle"><div class="box">
+  <h3 id="setTitle">外觀設定</h3>
+  <div class="row" id="setTheme"></div>
+  <div class="row" id="setFont"></div>
+  <div class="row"><span id="setReset"></span><span style="flex:1"></span><button type="button" class="btn primary" id="setClose">完成</button></div>
+</div></div>
+<div class="sheet" id="copySheet" role="dialog" aria-modal="true" aria-labelledby="copyTitle"><div class="box">
+  <h3 id="copyTitle">複製內容</h3>
+  <p class="muted" style="margin:0 0 8px;font-size:13px">這個環境不能直接存檔。按「複製全部」後，貼到記事本、試算表或訊息裡。</p>
+  <textarea id="copyText" readonly aria-label="輸出內容"></textarea>
+  <div class="row"><button type="button" class="btn primary" id="copyBtn">複製全部</button><span style="flex:1"></span><button type="button" class="btn" id="copyClose">關閉</button></div>
+</div></div>
+<div id="toast" role="status"></div>
+<div id="tip" role="status"></div>
+<div class="modal" id="guide" role="dialog" aria-modal="true" aria-labelledby="guideTitle"><div class="box guide">
+  <div class="head"><h2 id="guideTitle">使用指引</h2><button type="button" class="btn" id="guideClose">關閉</button></div>
+  <p class="muted">這個網頁把台股投資人的三種資產配置方案、回測結果與標的資料放在同一頁。照下面的順序操作，大約五分鐘可以看完重點。</p>
+  <div class="guide-start"><button type="button" class="btn primary" id="btnTour">開始逐步導覽</button><span>導覽會依序標出 10 個位置，並說明每一塊怎麼用。隨時可以按 Esc 離開。</span></div>
+  <div class="guide-nav" id="guideNav"></div>
+
+  <h3 id="g-quick">一、三步驟快速開始</h3>
+  <ol>
+    <li><b>選方案。</b>在「檢視方案」點選 A 偏保守、B 平衡或 C 偏成長。全頁的表格、指標與走勢圖都會切換到該方案，並用淡藍底標示。</li>
+    <li><b>填金額。</b>在「投入金額」輸入你打算配置的新台幣金額，可輸入 1 萬到 10 億元。配置明細會換算每一類資產要買多少錢，配息試算也會跟著更新。</li>
+    <li><b>由上往下讀。</b>先看關鍵指標與三方案配置比較，再看回測了解風險，最後到標的對照與 ETF 成分權重挑實際要買的標的。</li>
+  </ol>
+  <p>不確定選哪個方案時，先看「適用對象」：5 年內可能動用的錢對應方案 A，5 到 10 年對應方案 B，10 年以上對應方案 C。</p>
+
+  <h3 id="g-ctl">二、三個輸入欄位</h3>
+  <table><thead><tr><th>欄位</th><th>作用</th><th>會影響哪些區塊</th></tr></thead><tbody>
+    <tr><td><b>檢視方案</b></td><td>切換目前檢視的方案</td><td>全頁，包含配息試算</td></tr>
+    <tr><td><b>投入金額</b></td><td>把權重換算成金額。可輸入 1 萬到 10 億元的整數</td><td>配置明細、配息試算、配置比較圖的提示框</td></tr>
+    <tr><td><b>市值型 ETF 的台積電權重</b></td><td>估算整體資產裡台積電占多少。可輸入 10% 到 80%</td><td>關鍵指標的「台積電估計占比」。預設 59.6% 是 0050 在 2026 年 12 月 7 日的數字，之後可以自己更新</td></tr>
+  </tbody></table>
+  <p>兩個數字欄位都不接受負數與 0。輸入超出範圍或清空時，欄位下方會出現紅字說明，計算暫時改用上限、下限或預設值；離開欄位後，數字會自動改回範圍內。</p>
+
+  <h3 id="g-sec">三、每個區塊怎麼讀</h3>
+  <table><thead><tr><th>區塊</th><th>回答的問題</th><th>閱讀重點</th></tr></thead><tbody>
+    <tr><td><button class="linklike" data-go="sec-tiles">關鍵指標</button></td><td>這個方案的風險集中在哪裡？</td><td>股票合計越高波動越大；美元資產沒有匯率避險；台積電估計占比超過 20% 會出現黃色警示</td></tr>
+    <tr><td><button class="linklike" data-go="sec-bars">三方案配置比較</button></td><td>三個方案差在哪？</td><td>每條橫條是 100%，色塊越寬權重越高。點一下色塊會顯示金額</td></tr>
+    <tr><td><button class="linklike" data-go="sec-alloc">配置明細</button></td><td>每一類要買多少錢？何時該調整？</td><td>「再平衡區間」是容許的權重範圍，實際權重超出才需要調整</td></tr>
+    <tr><td><button class="linklike" data-go="sec-bt">三方案回測</button></td><td>2008 年以來的報酬與風險如何？</td><td>先看最大回撤能不能接受，再看年化報酬。點一下走勢圖可看各月數值</td></tr>
+    <tr><td><button class="linklike" data-go="sec-inst">標的對照</button></td><td>每一類資產用哪些標的？</td><td>方案標籤有底色的，代表目前檢視的方案適用；灰色的列不適用</td></tr>
+    <tr><td><button class="linklike" data-go="sec-etf">ETF 成分權重與費用率</button></td><td>各檔 ETF 裡面裝什麼、每年收多少費用？</td><td>比較同類別的總管理費用與前十大集中度</td></tr>
+    <tr><td><button class="linklike" data-go="sec-glb">海外股票比較</button></td><td>全球型與 S&amp;P 500 怎麼選？</td><td>看美國占比、費用與掛牌時間的取捨</td></tr>
+    <tr><td><button class="linklike" data-go="sec-div">配息試算</button></td><td>每年大約能領多少？</td><td>殖利率欄可以直接改數字，試算保守情境</td></tr>
+    <tr><td><button class="linklike" data-go="sec-gold">黃金稅務差異</button></td><td>黃金存摺與黃金 ETF 稅怎麼算？</td><td>存摺獲利併入綜所稅，ETF 價差目前停徵</td></tr>
+    <tr><td><button class="linklike" data-go="sec-reb">再平衡規則與適用對象</button></td><td>買進之後怎麼維護？</td><td>每半年檢視一次，照六條規則執行</td></tr>
+  </tbody></table>
+
+  <h3 id="g-ui">四、外觀設定</h3>
+  <ul>
+    <li><b>背景：</b>頁面最上方有六種背景（淺色、米白、深夜、石墨灰、深海藍、純黑），點圓形色塊切換。最右邊的色票可以自訂任何背景色，文字會依背景深淺自動換成深色或淺色。</li>
+    <li><b>字型：</b>按「A−」「A＋」調整，範圍 80% 到 160%，每次 10%。圖表裡的文字也會一起縮放。</li>
+    <li><b>還原預設：</b>回到淺色背景與 100% 字型。</li>
+    <li>設定會存在這台裝置的瀏覽器裡，下次開啟會沿用。清除瀏覽資料後會回到預設。</li>
+    <li><b>回到頁首：</b>往下捲動後，畫面右下角會出現圓形的「頁首」按鈕，點一下回到最上方。</li>
+  </ul>
+
+  <h3 id="g-exp">五、資料輸出</h3>
+  <p>有數據的區塊（配置比較、配置明細、回測、標的對照、ETF 成分與費用、配息試算）右上角有「⬇ 輸出」，純說明的區塊沒有；頁面最上方另有「全部輸出」，會包含所有區塊。輸出的是畫面上當下的內容，會依你選的方案、金額與修改過的殖利率產生。</p>
+  <table><thead><tr><th>格式</th><th>適合用途</th><th>說明</th></tr></thead><tbody>
+    <tr><td>CSV</td><td>用 Excel 或 Google 試算表再計算</td><td>已處理中文編碼，直接開啟不會亂碼</td></tr>
+    <tr><td>Excel</td><td>直接開成工作表</td><td>副檔名是 .xls，開啟時若出現格式提醒，按「是」即可</td></tr>
+    <tr><td>JSON</td><td>給程式讀取</td><td>含區塊標題、表格、註解與輸出當下的方案與金額</td></tr>
+    <tr><td>Markdown</td><td>貼到筆記或文件</td><td>表格與註解都會保留</td></tr>
+    <tr><td>PNG</td><td>貼到簡報或訊息</td><td>只有配置比較圖與回測走勢圖提供，會套用目前的背景</td></tr>
+    <tr><td>PDF</td><td>列印或存檔</td><td>會開啟瀏覽器的列印視窗，選「另存為 PDF」；只印出該區塊</td></tr>
+  </tbody></table>
+
+  <h3 id="g-term">六、名詞說明</h3>
+  <table><thead><tr><th>名詞</th><th>意思</th></tr></thead><tbody>
+    <tr><td>年化報酬</td><td>把整段期間的總報酬換算成每年平均的複利報酬率</td></tr>
+    <tr><td>年化波動度</td><td>每日報酬的起伏程度換算成一年的數字，越高代表淨值上下擺動越大</td></tr>
+    <tr><td>最大回撤</td><td>期間內從最高點跌到最低點的最大跌幅，代表最糟的時候帳面會少掉多少</td></tr>
+    <tr><td>夏普值</td><td>每承擔一單位波動換到多少超過存款利率的報酬，越高越有效率</td></tr>
+    <tr><td>再平衡</td><td>把漲多的資產賣掉一些、補進跌多的資產，讓權重回到目標</td></tr>
+    <tr><td>近 12 月殖利率</td><td>過去一年配息除以現價；不代表未來每年都配得出同樣的金額</td></tr>
+    <tr><td>總管理費用</td><td>基金每年從淨值內扣的費用比率，不另外收取，但會降低報酬</td></tr>
+    <tr><td>折溢價</td><td>ETF 市價與淨值的差距；溢價代表買貴了</td></tr>
+  </tbody></table>
+
+  <h3 id="g-warn">七、使用時要注意</h3>
+  <ul>
+    <li>這是資訊整理與試算工具，不是個人化投資建議。稅務請以國稅局或會計師的說明為準。</li>
+    <li>回測期間是 2008 年 1 月到 2026 年 12 月 8 日，其中各 ETF 掛牌前的期間是用同類資產模擬的，數字不能當作未來報酬的預期。</li>
+    <li>回測結果與近 12 月殖利率會在每個交易日晚間自動更新，頁首的「資料更新日期」是最近一次更新的日期。ETF 的持股、費用與規模是 2026 年 12 月初人工整理的數字，不會自動更新。</li>
+    <li>台幣現金利率 1.5% 與手續費六折是假設值。</li>
+    <li>全球型的 009826 在 2026 年 8 月才掛牌，回測裡的海外股票仍以 00646 代表。</li>
+  </ul>
+</div></div>
+<div id="tourBlock"></div><div id="tourHi"></div>
+<div id="tourPop" role="dialog" aria-live="polite"><h4 id="tourT"></h4><p id="tourX"></p><div class="row"><span class="step" id="tourN"></span><span><button type="button" class="btn" id="tourEnd">結束</button> <button type="button" class="btn" id="tourPrev">上一步</button> <button type="button" class="btn primary" id="tourNext">下一步</button></span></div></div>
+<div id="hint">第一次使用嗎？「使用指引」有逐步導覽，會帶你看過每個區塊。<div class="row"><button type="button" class="btn primary" id="hintGo">開啟指引</button><button type="button" class="btn" id="hintNo">不用了</button></div></div>
+
+
+<script>
+const ASSETS = [
+  {k:1, name:'台股高股息／防禦', short:'高股息', w:{A:15,B:20,C:15}},
+  {k:2, name:'台股市值型',       short:'市值型', w:{A:5, B:15,C:30}},
+  {k:3, name:'海外股票',         short:'海外股', w:{A:10,B:15,C:25}},
+  {k:4, name:'台幣現金（定存、貨幣市場）', short:'台幣現金', w:{A:30,B:10,C:5}},
+  {k:5, name:'美元短債（0–3 年）', short:'美元短債', w:{A:10,B:10,C:5}},
+  {k:6, name:'美國公債（A、B 用 7–10 年，C 用 20 年以上）', short:'美國公債', w:{A:20,B:20,C:10}},
+  {k:7, name:'黃金',             short:'黃金',   w:{A:10,B:10,C:10}}
+];
+const SCHEMES = {A:{label:'方案 A',tag:'偏保守'},B:{label:'方案 B',tag:'平衡'},C:{label:'方案 C',tag:'偏成長'}};
+const INST = [
+  ['台股高股息／防禦','00713 元大台灣高息低波','高股息加低波動篩選；金融 29.4%、通信網路 15.8%、食品 10.8%（2026/10）','AB','主力；電子比重最低'],
+  ['台股高股息／防禦','00919 群益台灣精選高息','依已公告股利與預估股利率選 30 檔；金融 54.2%、電腦週邊 17.7%、航運 7.2%（2026/10）','AB','產業占比隨換股變動大，每次換股後要重看'],
+  ['台股高股息／防禦','00878 國泰永續高股息','ESG 評級加殖利率篩選；金融 35.5%、電腦週邊 22.3%、半導體 17.3%（2026/10）','BC','金融最多，電腦週邊與半導體合計約四成'],
+  ['台股高股息／防禦','0056 元大高股息','依預測股利殖利率選股；金融 29.0%、電腦週邊 19.6%、半導體 17.7%（2026/10）','C','2026 年 10–11 月回檔時含息跌 11.14%，是三檔季配高股息中最深'],
+  ['台股市值型','0050 元大台灣50、006208 富邦台50','台灣市值前 50 大；0050 的台積電權重 59.58%（2026/12/7）','ABC','不再搭配 0052 或 2330'],
+  ['台股市值型（替代）','00922 國泰台灣領袖50、00923 群益台ESG低碳50','先以 ESG 等條件篩選，再依市值加權','ABC','台積電權重約 43%–44%（2026/12），低於 0050 的 60%，但已不是早年的 30% 上限'],
+  ['海外股票','009826 貝萊德世界股票','全球大中小型股約 1,500 檔；美國 63.2%、日本 5.7%、台灣 3.3%（2026/10）；不配息；經理費加保管費 0.57%','ABC','首選；2026 年 8 月才掛牌，追蹤紀錄短，買進前先看折溢價；無匯率避險'],
+  ['海外股票（替代）','00646 元大S&P500、009814 富邦標普500','追蹤 S&P 500；00646 不配息，總管理費用 0.36%','ABC','只涵蓋美國大型股；費用較低、歷史較長；無匯率避險'],
+  ['台幣現金','台幣定存、台幣貨幣市場基金','無匯率風險、無價格波動','ABC','再平衡時第一個動用'],
+  ['美元短債','00719B 元大美債1-3','1–3 年期美國公債；季配；總管理費用 0.17%（2025/9）','AB','提供現金流'],
+  ['美元短債','00865B 國泰US短期公債','剩餘 1 年以下美國公債；存續期間約 0.3–0.4 年；不配息','C','也適合不需要配息的人；台幣報酬隨美元匯率變動'],
+  ['美國公債（中天期）','00697B 元大美債7-10','7–10 年期美國公債；季配；總管理費用 0.37%（2026/11）','AB','利率敏感度介於短債與長債之間'],
+  ['美國公債（長天期）','00679B 元大美債20年','20 年期以上美國公債','C','利率敏感度高，2022 年曾與股票同跌'],
+  ['黃金','00635U 期元大S&P黃金','持有黃金期貨；經理費 1.00% 加保管費 0.15%，轉倉成本另計','ABC','適合會定期再平衡的人；不配息'],
+  ['黃金','銀行黃金存摺','無管理費，有買賣價差','ABC','適合長期持有、少進出的人；稅務處理與 ETF 不同，待確認']
+];
+const FIT = [
+  ['A','5 年內可能動用','保本與部分現金流','30% 的股票部位仍會隨股市下跌'],
+  ['B','5 到 10 年','成長與穩定各半','股票占一半，股災時整體跌幅明顯'],
+  ['C','10 年以上','長期成長','70% 股票，台積電占比偏高']
+];
+const SRC = [
+  ['0050 台積電權重與前十大（2026/8）','https://wantrich.chinatimes.com/news/20260831900002-420401','旺得富'],
+  ['0052 台積電占比（2026/1）','https://wantrich.chinatimes.com/news/20260105900435-420401','旺得富'],
+  ['00713、00878、0056 產業占比（2025/12）','https://wantrich.chinatimes.com/news/20251217900008-420401','旺得富'],
+  ['00919 產業占比與回檔跌幅（2026/11）','https://wantrich.chinatimes.com/news/20261112900004-420401','旺得富'],
+  ['高股息 ETF 選股規則','https://udn.com/news/story/123006/8486017','聯合新聞網'],
+  ['市值型 ETF 單一持股上限規則','https://www.managertoday.com.tw/articles/view/73296','經理人月刊'],
+  ['00646 費用率','https://today.line.me/tw/v3/article/qoz9YDD','LINE TODAY'],
+  ['00865B 不配息與匯率影響','https://www.pocket.tw/school/articles/6235/','口袋學堂'],
+  ['00719B 配息與費用','https://www.pocket.tw/school/articles/6286/','口袋學堂'],
+  ['00697B 基本資料（2026/11）','https://m.moneydj.com/e5.aspx?a=00697B.TW','MoneyDJ'],
+  ['00751B 追蹤指數','https://www.yuantaetfs.com/product/detail/00751B/','元大投信'],
+  ['00635U 費用結構與轉倉成本','https://www.pocket.tw/school/articles/6188/','口袋學堂'],
+  ['009826 的指數、成分股數與費用','https://www.businesstoday.com.tw/article/category/183013/post/202610140007/','今周刊'],
+  ['009826 產品說明','https://www.blackrock.com/tw/literature/brochure/ishares-009826-flyer.pdf','貝萊德投信'],
+  ['各 ETF 費用率、規模、殖利率與持股（2026/12 查詢）','https://www.moneydj.com/ETF/X/Basic/Basic0007.xdjhtm?etfid=0050.TW','MoneyDJ'],
+  ['黃金存摺與基金的課稅方式（高雄國稅局說明）','https://tw.stock.yahoo.com/news/%E6%8A%95%E8%B3%87%E9%BB%83%E9%87%91-%E8%A6%81%E5%85%88%E7%95%99%E6%84%8F%E8%AA%B2%E7%A8%85%E6%96%B9%E5%BC%8F-201000304.html','Yahoo 股市'],
+  ['個人投資債券與黃金的所得稅整理','https://assets.ey.com/content/dam/ey-sites/ey-com/zh_tw/topics/tax/ey-pcs-alert-20230719.pdf','安永'],
+  ['回測用的台股與美股 ETF 每日股價、除息與美元匯率','https://finmindtrade.com/','FinMind'],
+  ['用來驗證還原報酬的各 ETF 年度報酬','https://www.moneydj.com/etf/ea/et012001.djhtm?etfid=0050.tw','MoneyDJ']
+];
+
+let cur = 'B';
+const tip = document.getElementById('tip');
+const $ = id => document.getElementById(id);
+const pct = (v,d=0) => (Math.round(v*Math.pow(10,d))/Math.pow(10,d)).toLocaleString('zh-TW',{minimumFractionDigits:d,maximumFractionDigits:d}) + '%';
+const money = v => 'NT$ ' + Math.round(v).toLocaleString('zh-TW');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const LIM = {
+  amt: {min:1e4, max:1e9, def:1e6, int:true, unit:'元', fmt:v => v.toLocaleString('zh-TW') + ' 元', lo:'1 萬元', hi:'10 億元'},
+  tsm: {min:10, max:80, def:59.6, int:false, unit:'%', fmt:v => v + '%', lo:'10%', hi:'80%'}
+};
+// 回傳 {v: 計算採用的值, msg: 錯誤說明或空字串}
+function checkNum(id){
+  const L = LIM[id], el = $(id), raw = el.value.trim().replace(/,/g,''), x = Number(raw);
+  if (raw === '' || !isFinite(x)) return {v:L.def, msg:(el.validity && el.validity.badInput ? '請輸入數字' : '尚未輸入') + '，暫以預設值 ' + L.fmt(L.def) + ' 計算'};
+  if (x < 0) return {v:L.min, msg:'不可為負數，暫以下限 ' + L.lo + ' 計算'};
+  if (x === 0) return {v:L.min, msg:'不可為 0，暫以下限 ' + L.lo + ' 計算'};
+  if (x < L.min) return {v:L.min, msg:'低於下限，暫以 ' + L.lo + ' 計算'};
+  if (x > L.max) return {v:L.max, msg:'超過上限，暫以 ' + L.hi + ' 計算'};
+  const v = L.int ? Math.round(x) : Math.round(x * 10) / 10;
+  return {v, msg:''};
+}
+function showNum(id){
+  const r = checkNum(id), el = $(id), h = $(id + 'Hint');
+  el.classList.toggle('bad', !!r.msg); el.setAttribute('aria-invalid', r.msg ? 'true' : 'false');
+  h.classList.toggle('bad', !!r.msg); h.textContent = r.msg || h.dataset.base;
+  return r.v;
+}
+const commas = v => String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+function fixNum(id){ const v = checkNum(id).v; $(id).value = id === 'amt' ? commas(v) : v; showNum(id); }
+// 金額欄：輸入時即時加上千分位，並保留游標位置
+function fmtAmt(){
+  const el = $('amt'), pos = el.selectionStart == null ? el.value.length : el.selectionStart;
+  const src = el.value.split('.')[0];   // 貼上含小數的數字時，只取整數部分
+  const before = src.slice(0, pos).replace(/\D/g,'').length;
+  const digits = src.replace(/\D/g,'').replace(/^0+(?=\d)/,'').slice(0, 13), out = commas(digits);
+  if (out !== el.value) el.value = out;
+  let i = 0, n = 0; while (i < out.length && n < before){ if (/\d/.test(out[i])) n++; i++; }
+  try { el.setSelectionRange(i, i); } catch(e){}
+}
+const amt = () => checkNum('amt').v;
+const tsmW = () => checkNum('tsm').v / 100;
+function band(t){ const d = t >= 20 ? 5 : t * 0.25; return [t - d, t + d]; }
+function expo(s){
+  const w = k => ASSETS[k-1].w[s];
+  return {stock:w(1)+w(2)+w(3), tw:w(1)+w(2), twd:w(1)+w(2)+w(4), usd:w(3)+w(5)+w(6), gold:w(7), tsmc:w(2)*tsmW()};
+}
+
+function renderSeg(){
+  const ex = $('schemeSeg').querySelectorAll('button');
+  if (ex.length){ ex.forEach(b => b.setAttribute('aria-pressed', b.dataset.s===cur)); return; }
+  $('schemeSeg').innerHTML = Object.keys(SCHEMES).map(s =>
+    `<button type="button" data-s="${s}" aria-pressed="${s===cur}">${SCHEMES[s].label} ${SCHEMES[s].tag}</button>`).join('');
+}
+function renderTiles(){
+  const e = expo(cur), over = e.tsmc > 20;
+  const t = [
+    ['股票合計', pct(e.stock), '高股息＋市值型＋海外股'],
+    ['其中台股', pct(e.tw), '高股息＋市值型'],
+    ['台幣資產', pct(e.twd), '台股＋台幣現金'],
+    ['美元資產', pct(e.usd), '海外股＋美元債，無匯率避險'],
+    ['台積電估計占比', pct(e.tsmc,1), over ? '<span class="flag"><i></i>超過 20% 上限</span>' : '低於 20% 上限']
+  ];
+  $('tiles').innerHTML = t.map(x => `<div class="tile"><div class="l">${x[0]}</div><div class="v">${x[1]}</div><div class="d">${x[2]}</div></div>`).join('');
+}
+function renderBars(){
+  $('legend').innerHTML = ASSETS.map(a => `<span><i class="sw" style="background:var(--s${a.k})"></i>${a.short}</span>`).join('');
+  $('bars').innerHTML = Object.keys(SCHEMES).map(s => {
+    const blocks = ASSETS.map(a => {
+      const v = a.w[s];
+      return `<div class="block k${a.k}" tabindex="0" style="flex:${v} 1 0;background:var(--s${a.k})" data-s="${s}" data-k="${a.k}" aria-label="${SCHEMES[s].label} ${a.short} ${v}%"><span>${v}%</span></div>`;
+    }).join('');
+    const label = ASSETS.map(a => `${a.short} ${a.w[s]}%`).join('、');
+    return `<div class="barrow ${s===cur?'on':''}"><div class="name"><b>${SCHEMES[s].label}</b> ${SCHEMES[s].tag}<small>股票 ${expo(s).stock}%</small></div><div class="bar" role="img" aria-label="${SCHEMES[s].label}：${label}">${blocks}</div></div>`;
+  }).join('');
+  fitLabels();
+}
+function fitLabels(){
+  document.querySelectorAll('.block').forEach(b => {
+    const sp = b.firstElementChild; sp.style.display = '';
+    if (sp.offsetWidth + 10 > b.clientWidth) sp.style.display = 'none';
+  });
+}
+function renderAlloc(){
+  $('allocTitle').textContent = `配置明細：${SCHEMES[cur].label} ${SCHEMES[cur].tag}`;
+  const a = amt(), ss = Object.keys(SCHEMES);
+  let h = '<thead><tr><th>資產類別</th>' + ss.map(s => `<th class="n ${s===cur?'sel':''}">${SCHEMES[s].label}</th>`).join('') +
+    `<th class="n">${SCHEMES[cur].label}金額</th><th class="n">再平衡區間</th></tr></thead><tbody>`;
+  ASSETS.forEach(x => {
+    const b = band(x.w[cur]);
+    h += `<tr><td><i class="sw" style="background:var(--s${x.k})"></i>${esc(x.name)}</td>` +
+      ss.map(s => `<td class="n ${s===cur?'sel':''}">${pct(x.w[s])}</td>`).join('') +
+      `<td class="n">${money(a * x.w[cur] / 100)}</td><td class="n">${pct(b[0],b[0]%1?2:0)} – ${pct(b[1],b[1]%1?2:0)}</td></tr>`;
+  });
+  h += '<tr class="total"><td>合計</td>' + ss.map(s => `<td class="n ${s===cur?'sel':''}">${pct(ASSETS.reduce((t,x)=>t+x.w[s],0))}</td>`).join('') +
+    `<td class="n">${money(a)}</td><td></td></tr></tbody>`;
+  $('allocTable').innerHTML = h;
+}
+function renderInst(){
+  $('instTitle').textContent = `標的對照：${SCHEMES[cur].label}適用 ${INST.filter(r => r[3].includes(cur)).length} 項`;
+  let h = '<thead><tr><th>資產類別</th><th>標的</th><th>屬性</th><th>適用方案</th><th>注意事項</th></tr></thead><tbody>';
+  INST.forEach(r => {
+    const on = r[3].includes(cur);
+    h += `<tr${on?'':' class="muted"'}><td>${esc(r[0])}</td><td><b>${esc(r[1])}</b></td><td>${esc(r[2])}</td><td>` +
+      r[3].split('').map(s => `<span class="tag ${s===cur?'hit':''}">${s}</span>`).join('') + `</td><td>${esc(r[4])}</td></tr>`;
+  });
+  $('instTable').innerHTML = h + '</tbody>';
+}
+function renderStatic(){
+  $('fitTable').innerHTML = '<thead><tr><th>方案</th><th>資金動用時間</th><th>主要目的</th><th>要能接受的情況</th></tr></thead><tbody>' +
+    FIT.map(r => `<tr><td class="${r[0]===cur?'sel':''}"><b>${SCHEMES[r[0]].label}</b> ${SCHEMES[r[0]].tag}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('') + '</tbody>';
+  $('src').innerHTML = SRC.map(r => `<li>${esc(r[0])}：<a href="${r[1]}" target="_blank" rel="noopener">${esc(r[2])}</a></li>`).join('');
+}
+
+const BT = {"A":{"m":[5.39,4.69,0.83,-12.83,"約 16 個月",170.0,11,0.309],"yr":[-7.45,17.8,5.52,4.06,2.63,1.51,9.02,-0.07,4.09,3.25,0.02,11.03,7.29,6.83,-3.81,13.22,12.88,9.92,7.49],"dd":[-12.83,-2.74,-4.19,-3.5,-9.64,-6.81,-4.89,-4.62],"alt":[[5.4,-12.83,18,0.328],[6.02,-12.83,0,0.06]],"r":[7.48,5.4,-8.56,1.11],"g":[100,98.4,98.9,98.2,98.3,97.5,95.3,94.5,96.1,93.5,89.4,90.9,92.6,91.5,94.4,96.1,98.5,101.3,99.9,103.1,103.8,105.3,106.3,108.7,109.0,107.6,107.8,108.9,110.0,109.4,109.9,111.9,112.8,115.0,115.5,115.8,115.0,114.9,116.1,115.4,116.1,117.0,116.5,118.3,119.1,119.1,120.6,119.7,119.7,121.8,123.9,122.2,121.2,121.3,121.7,123.8,124.6,125.1,121.8,123.2,122.9,125.2,125.2,126.0,125.7,126.1,122.7,125.3,124.8,124.7,125.4,124.5,124.7,126.6,128.0,128.5,128.5,129.7,130.8,131.3,132.9,130.9,131.4,133.7,136.0,137.4,137.7,136.7,136.2,135.9,134.2,133.3,133.4,134.0,136.6,135.3,135.9,137.4,140.3,139.2,138.9,139.4,141.7,143.9,143.6,143.6,142.9,141.2,141.4,141.5,142.3,142.2,142.4,143.1,144.7,145.5,146.2,145.9,146.9,146.2,146.0,146.7,145.7,145.3,145.3,146.9,147.3,149.0,150.4,149.4,145.8,147.0,146.1,148.8,151.0,152.5,154.3,154.3,157.5,159.0,161.0,160.6,160.6,161.4,162.2,163.2,163.6,157.8,163.5,164.4,165.1,170.2,172.3,169.1,168.6,171.4,174.0,173.1,172.9,177.2,181.1,180.5,180.9,183.3,184.1,181.7,183.0,184.0,185.9,184.0,184.2,187.6,185.3,182.9,178.1,181.6,180.8,176.5,177.5,180.5,178.8,181.6,181.9,186.1,187.6,191.0,194.0,197.0,197.7,195.5,195.2,199.6,202.4,203.6,206.2,214.0,215.8,218.1,222.8,225.0,225.9,227.9,229.3,229.0,228.5,231.2,233.5,234.3,230.5,226.5,226.6,231.1,235.8,241.7,246.0,248.5,251.2,259.4,263.5,255.1,262.2,269.0,270.9,272.9,274.6,274.0,277.4,270.7,270.0]},"B":{"m":[7.74,7.71,0.81,-22.17,"約 19 個月",310.5,10,0.48],"yr":[-16.22,30.2,7.71,1.81,4.21,4.28,11.99,-1.05,6.71,6.3,-0.42,16.86,10.62,11.06,-7.54,18.95,19.33,14.43,17.0],"dd":[-22.17,-4.75,-7.19,-6.17,-14.48,-11.22,-11.05,-8.43],"alt":[[7.71,-22.17,18,0.477],[8.25,-22.17,0,0.077]],"r":[11.7,9.11,-13.7,1.12],"g":[100,96.5,98.3,97.4,98.4,97.2,92.8,91.4,93.4,87.8,81.8,82.1,83.8,81.8,85.3,88.4,93.0,97.7,95.3,100.2,100.8,103.7,104.6,107.3,109.1,106.5,106.3,108.4,109.8,107.3,107.5,111.1,111.6,115.4,116.3,116.9,117.5,117.9,118.4,117.5,118.8,119.7,118.5,120.6,119.4,118.6,121.2,118.8,119.6,122.6,126.2,124.2,122.3,121.6,122.1,124.9,126.2,127.3,122.6,124.9,124.7,127.9,128.1,129.1,129.3,130.2,126.0,129.4,128.4,128.8,130.2,129.3,130.0,131.6,133.4,134.5,134.8,136.9,138.9,139.7,142.3,138.8,139.7,143.0,145.6,147.1,148.5,147.0,146.9,146.5,143.8,142.0,140.6,140.8,145.4,143.4,144.1,145.0,148.7,148.4,147.3,148.4,151.3,155.4,155.3,155.6,155.2,153.2,153.7,154.2,155.8,155.9,156.2,157.5,160.5,162.2,163.2,162.8,165.2,163.5,163.4,166.8,164.6,163.9,162.8,165.3,165.6,169.3,171.6,170.2,163.4,164.7,162.7,166.6,170.6,172.7,176.1,174.5,178.9,181.5,183.7,184.0,185.9,187.4,190.2,190.2,190.1,178.4,188.7,189.9,192.1,201.6,203.4,199.3,197.7,204.6,210.4,211.3,212.8,219.1,225.2,223.5,224.3,226.7,228.9,225.2,227.0,229.0,233.6,229.8,229.6,234.6,229.2,225.4,215.4,221.5,220.9,211.8,212.8,220.1,216.0,222.3,223.1,228.6,230.0,236.3,242.0,249.4,248.9,244.2,242.2,251.2,256.9,259.2,265.4,278.5,279.5,285.5,296.4,297.0,298.8,301.8,306.1,305.0,306.6,312.5,313.4,306.9,299.7,298.6,302.6,311.8,318.4,331.2,342.5,344.1,350.8,368.4,380.5,360.4,387.9,415.6,422.3,422.3,428.4,431.2,433.0,415.7,410.5]},"C":{"m":[9.95,11.4,0.74,-32.61,"約 17 個月",502.9,12,0.637],"yr":[-24.79,39.13,9.01,0.19,7.08,8.81,15.98,-2.31,10.03,10.75,-2.08,23.8,15.58,15.19,-13.14,23.38,26.84,20.79,23.76],"dd":[-32.61,-7.65,-10.02,-10.22,-20.56,-18.32,-15.76,-13.61],"alt":[[9.85,-32.61,18,0.545],[10.06,-32.61,0,0.081]],"r":[15.32,13.49,-19.84,1.02],"g":[100,94.5,97.4,95.9,98.4,97.1,90.7,88.8,90.8,82.6,74.4,72.6,75.2,71.7,74.7,78.3,84.5,90.6,87.8,93.6,94.6,98.7,99.1,101.8,104.6,100.9,100.4,103.7,105.4,100.8,100.2,104.7,104.6,109.8,110.5,111.4,114.1,114.9,114.7,114.4,116.4,116.7,114.2,116.2,113.3,112.1,116.2,112.6,114.3,118.0,123.5,121.6,118.7,116.5,117.1,120.5,122.3,124.7,119.1,122.5,122.4,126.1,126.4,127.8,128.9,130.6,125.9,130.1,128.8,129.7,132.3,131.6,133.2,134.0,136.3,138.4,139.1,141.9,145.2,146.4,149.9,145.5,147.0,151.8,154.4,156.0,158.6,156.4,156.9,156.4,152.7,150.9,147.3,146.4,153.3,150.8,150.9,150.3,154.6,156.7,154.6,156.5,160.1,166.2,166.7,167.1,166.8,165.0,166.0,167.2,169.7,170.2,170.8,172.9,177.6,180.0,181.8,181.5,185.5,183.2,183.9,189.7,186.0,184.9,183.2,186.3,187.0,193.1,196.9,195.2,183.4,184.3,180.0,185.0,191.5,194.2,199.8,195.2,201.4,205.5,207.7,209.5,214.1,217.2,222.9,221.9,220.3,199.6,216.7,217.3,222.3,240.9,241.9,237.1,233.9,247.9,257.6,261.8,264.9,272.5,281.6,278.7,281.3,282.6,287.0,280.8,284.2,288.2,296.7,288.4,286.8,294.3,282.0,276.8,257.8,267.7,267.3,249.5,250.6,264.8,257.7,270.1,271.2,277.4,276.9,286.8,295.3,307.2,304.0,294.8,290.7,307.4,318.0,321.5,334.2,355.4,353.8,364.7,387.0,385.2,388.2,392.5,400.9,400.8,403.3,413.7,411.7,394.9,385.1,389.3,399.2,417.3,425.6,451.5,477.5,475.1,487.2,521.2,547.5,506.1,571.4,632.7,641.5,633.7,651.8,661.1,653.7,616.8,602.9]},"R":{"m":[13.48,21.34,0.56,-52.38,"約 31 個月",995.8,0,0.086],"yr":[-42.09,75,13.13,-15.81,11.92,11.68,16.66,-6.28,19.65,18.14,-4.94,33.52,31.14,21.92,-21.37,27.52,48.64,36.87,42.0],"dd":[-52.38,-23.01,-20.96,-17.34,-28.22,-33.96,-27.48,-27.51],"r":[24.6,24.07,-33.96,0.96]}};
+
+let BT_N = 228, BT_Y0 = 2008, BT_END = '2026-12-08';
+let BT_LAB = [];
+let BT_YEARS = [];
+let BT_EP = ['2008 年（金融海嘯）','2011 年（歐債危機）','2015–2016 年','2018 年第四季','2020 年 2–3 月（疫情）','2022 年（升息）','2025 年 2–4 月（關稅）','2026 年 10–11 月'];
+const zhDate = d => { const [y,m,dd] = d.split('-').map(Number); return `${y} 年 ${m} 月 ${dd} 日`; };
+// 依回測起訖日重建月份與年度標籤（資料更新後月份數會增加）
+function setBTMeta(start, end){
+  const [y0,m0] = start.split('-').map(Number), [y1,m1,d1] = end.split('-').map(Number);
+  BT_Y0 = y0; BT_END = end; BT_N = BT.A.g.length - 1;
+  BT_LAB = [start.replace(/-/g,'/')];
+  for (let i = 0; i < BT_N; i++){ const k = m0 - 1 + i, y = y0 + Math.floor(k/12), m = k%12 + 1; BT_LAB.push(i === BT_N-1 ? end.replace(/-/g,'/') : `${y} 年 ${m} 月底`); }
+  const full = m1 === 12 && d1 >= 30;
+  BT_YEARS = BT.A.yr.map((_,i) => (i === BT.A.yr.length-1 && !full) ? `${y0+i} 年（至 ${m1}/${d1}）` : `${y0+i} 年`);
+  const set = (id, t) => { const el = $(id); if (el) el.textContent = t; };
+  set('mBt', `${y0} 年 ${m0} 月至 ${zhDate(end)}`);
+  set('btPeriod', `${zhDate(start)}到 ${zhDate(end)}`);
+  const mo = s => String(BT[s].m[4]).replace(/[^0-9]/g,'') || '—', dd = s => Math.abs(BT[s].m[3]).toFixed(1);
+  set('btRead', `把 ${y0} 年納入後，方案 C 的最大回撤是 ${dd('C')}%，方案 A 是 ${dd('A')}%，只持有 0050 是 ${dd('R')}%，回到前高分別花了約 ${mo('C')}、${mo('A')} 與 ${mo('R')} 個月。`);
+}
+const sgn = (v,d=2) => (v>0?'+':'') + v.toFixed(d) + '%';
+function renderBT(){
+  const ss = Object.keys(SCHEMES), all = ss.concat(['R']);
+  const nm = s => s==='R' ? '<span class="muted">對照：只持有 0050</span>' : `<b>${SCHEMES[s].label}</b> ${SCHEMES[s].tag}`;
+  $('btTitle').textContent = `三方案回測（${BT_Y0} 年起）：${SCHEMES[cur].label} 年化 ${BT[cur].m[0].toFixed(2)}%、最大回撤 ${BT[cur].m[3].toFixed(1)}%`;
+  let h = '<thead><tr><th>方案</th><th class="n">年化報酬</th><th class="n">年化波動度</th><th class="n">最大回撤</th><th class="n">回到前高</th><th class="n">夏普值</th><th class="n">累積報酬</th><th class="n">調整次數</th></tr></thead><tbody>';
+  all.forEach(s => { const m = BT[s].m, c = s===cur ? 'sel' : '';
+    h += `<tr${s==='R'?' class="muted"':''}><td class="${c}">${nm(s)}</td><td class="n ${c}">${sgn(m[0])}</td><td class="n ${c}">${m[1].toFixed(2)}%</td><td class="n ${c}">${m[3].toFixed(2)}%</td><td class="n ${c}">${m[4]}</td><td class="n ${c}">${m[2].toFixed(2)}</td><td class="n ${c}">${sgn(m[5],1)}</td><td class="n ${c}">${m[6]}</td></tr>`; });
+  $('btSum').innerHTML = h + '</tbody>';
+  h = '<thead><tr><th>方案</th><th class="n">年化報酬</th><th class="n">年化波動度</th><th class="n">最大回撤</th><th class="n">夏普值</th></tr></thead><tbody>';
+  all.forEach(s => { const r = BT[s].r, c = s===cur ? 'sel' : '';
+    h += `<tr${s==='R'?' class="muted"':''}><td class="${c}">${nm(s)}</td><td class="n ${c}">${sgn(r[0])}</td><td class="n ${c}">${r[1].toFixed(2)}%</td><td class="n ${c}">${r[2].toFixed(2)}%</td><td class="n ${c}">${r[3].toFixed(2)}</td></tr>`; });
+  $('btRecent').innerHTML = h + '</tbody>';
+  h = '<thead><tr><th>期間</th>' + ss.map(s => `<th class="n ${s===cur?'sel':''}">${SCHEMES[s].label}</th>`).join('') + '<th class="n">只持有 0050</th></tr></thead><tbody>';
+  BT_YEARS.forEach((y,i) => { h += `<tr><td>${y}</td>` + ss.map(s => `<td class="n ${s===cur?'sel':''}">${sgn(BT[s].yr[i])}</td>`).join('') + `<td class="n muted">${sgn(BT.R.yr[i])}</td></tr>`; });
+  $('btYear').innerHTML = h + '</tbody>';
+  h = '<thead><tr><th>下跌期間</th>' + ss.map(s => `<th class="n ${s===cur?'sel':''}">${SCHEMES[s].label}</th>`).join('') + '<th class="n">只持有 0050</th></tr></thead><tbody>';
+  BT_EP.forEach((y,i) => { h += `<tr><td>${y}</td>` + ss.map(s => `<td class="n ${s===cur?'sel':''}">${BT[s].dd[i].toFixed(2)}%</td>`).join('') + `<td class="n muted">${BT.R.dd[i].toFixed(2)}%</td></tr>`; });
+  $('btDD').innerHTML = h + '</tbody>';
+  const b = BT[cur];
+  h = '<thead><tr><th>再平衡方式</th><th class="n">年化報酬</th><th class="n">最大回撤</th><th class="n">調整次數</th><th class="n">累計交易成本（占期初資金）</th></tr></thead><tbody>';
+  [['半年檢視，超出門檻才調整（本頁規則）', b.m[0], b.m[3], b.m[6], b.m[7]], ['每年底固定調整'].concat(b.alt[0]), ['買進後不調整'].concat(b.alt[1])].forEach((r,i) => {
+    h += `<tr><td>${i===0?'<b>'+r[0]+'</b>':r[0]}</td><td class="n">${sgn(r[1])}</td><td class="n">${r[2].toFixed(2)}%</td><td class="n">${r[3]}</td><td class="n">${r[4].toFixed(2)}%</td></tr>`; });
+  $('btReb').innerHTML = h + '</tbody>';
+  $('btRebTitle').textContent = `${SCHEMES[cur].label}：三種再平衡方式比較（${BT_Y0} 年起）`;
+  $('btLegend').innerHTML = `<span><i class="keyline on"></i>${SCHEMES[cur].label}（目前檢視）</span><span><i class="keyline"></i>其他方案</span>`;
+  drawBT();
+}
+function drawBT(){
+  const fz = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fs')) || 1;
+  const box = $('btChart'), W = Math.max(320, box.clientWidth), H = 320, L = 40*fz, R = 86*fz, T = 12, B = 28*fz, N = BT_N;
+  const ss = Object.keys(SCHEMES), ser = s => BT[s].g;
+  const allv = ss.flatMap(s => ser(s)), vmax = Math.max(...allv), vmin = Math.min(...allv);
+  const yTop = [800,1600,3200,6400,12800].find(v => v >= vmax*1.02) || 25600, yBot = vmin < 62 ? (vmin < 42 ? 25 : 40) : 60;
+  const y0 = Math.log(yBot), y1 = Math.log(yTop), x = i => L + (W-L-R) * i / N, y = v => T + (H-T-B) * (1 - (Math.log(v)-y0)/(y1-y0));
+  let g = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="期初投入 100 元的累積價值，${BT_Y0} 年 1 月至 ${zhDate(BT_END)}，月底數值，對數刻度">`;
+  [50,100,200,400,800,1600,3200,6400,12800].filter(v => v >= yBot && v <= yTop).forEach(v => { g += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="${v===100?'var(--axis)':'var(--grid)'}" stroke-width="1"/><text class="ax" x="${L-8}" y="${y(v)+4}" text-anchor="end">${v}</text>`; });
+  (() => { const yN = BT_Y0 + Math.floor((N-1)/12), want = W < 560*fz ? 4 : 10, step = Math.max(1, Math.ceil((yN-BT_Y0)/(want-1))), a = []; for (let yy = BT_Y0; yy <= yN; yy += step) a.push(yy); return a; })().forEach(yy => { const i = (yy-BT_Y0)*12; g += `<text class="ax" x="${x(i)}" y="${H-8*fz}" text-anchor="${i===0?'start':'middle'}">${yy}</text>`; });
+  const ends = ss.map(s => [s, y(ser(s)[N])]).sort((a,b) => a[1]-b[1]); for (let i=1;i<ends.length;i++) if (ends[i][1]-ends[i-1][1] < 15*fz) ends[i][1] = ends[i-1][1] + 15*fz;
+  const ly = Object.fromEntries(ends);
+  ss.filter(s => s!==cur).concat([cur]).forEach(s => {
+    const d = ser(s), on = s===cur, col = on ? 'var(--accent)' : 'var(--ink2)';
+    g += `<polyline fill="none" stroke="${col}" stroke-width="${on?3:2}" stroke-linejoin="round" stroke-linecap="round" opacity="${on?1:.55}" points="${d.map((v,i)=>x(i).toFixed(1)+','+y(v).toFixed(1)).join(' ')}"/>`;
+    g += `<circle cx="${x(N)}" cy="${y(d[N])}" r="${on?5:4}" fill="${col}" stroke="var(--surface)" stroke-width="2"/>`;
+    g += `<text class="endl" x="${x(N)+10}" y="${ly[s]+4}">${SCHEMES[s].label} ${d[N].toFixed(0)}</text>`;
+  });
+  g += `<line id="btX" y1="${T}" y2="${H-B}" stroke="var(--axis)" stroke-width="1" visibility="hidden"/><circle id="btDot" r="5" fill="var(--accent)" stroke="var(--surface)" stroke-width="2" visibility="hidden"/>`;
+  g += `<rect id="btHit" x="${L}" y="${T}" width="${W-L-R}" height="${H-T-B}" fill="transparent"/></svg>`;
+  box.innerHTML = g;
+  const hit = $('btHit'), ln = $('btX'), dot = $('btDot');
+  hit.addEventListener('mousemove', e => {
+    const r = box.firstElementChild.getBoundingClientRect(), px = (e.clientX - r.left) * W / r.width;
+    const bi = Math.max(0, Math.min(N, Math.round((px - L) / (W-L-R) * N)));
+    ln.setAttribute('x1', x(bi)); ln.setAttribute('x2', x(bi)); ln.setAttribute('visibility','visible');
+    dot.setAttribute('cx', x(bi)); dot.setAttribute('cy', y(ser(cur)[bi])); dot.setAttribute('visibility','visible');
+    tip.innerHTML = `<b>${BT_LAB[bi]}</b>` + ss.map(s => `${s===cur?'<b style="display:inline">':''}${SCHEMES[s].label} ${ser(s)[bi].toFixed(1)}${s===cur?'</b>':''}`).join('<br>');
+    tip.style.display = 'block';
+    const w = tip.offsetWidth, hh = tip.offsetHeight;
+    tip.style.left = Math.min(window.innerWidth - w - 8, Math.max(8, e.clientX + 14)) + 'px';
+    tip.style.top = Math.max(8, e.clientY - hh - 12) + 'px';
+  });
+  hit.addEventListener('mouseleave', () => { ln.setAttribute('visibility','hidden'); dot.setAttribute('visibility','hidden'); tip.style.display='none'; });
+}
+const ETF = [
+  // 類別, 標的, 適用方案, 總管理費用, 經理費, 規模(億), 近12月殖利率, 持股摘要, 前十大, 主要產業
+  ['高股息','00713 元大台灣高息低波','AB','0.72%','0.45%','999.6','7.21%','台灣大 10.20%、統一 9.25%、第一金 6.80%、統一超 6.45%、遠傳 5.34%','56.5%','金融 29.4%、通信網路 15.8%、食品 10.8%、貿易百貨 7.1%'],
+  ['高股息','00919 群益台灣精選高息','AB','0.69%','0.30%','5,601.6','15.19%','富邦金 13.86%、國泰金 12.48%、中信金 10.36%、廣達 9.80%、台新新光金 7.56%','76.1%','金融 54.2%、電腦週邊 17.7%、航運 7.2%、半導體 6.7%'],
+  ['高股息','00878 國泰永續高股息','BC','0.53%','0.25%','5,819.6','11.72%','中信金 8.87%、廣達 8.35%、中華電 6.03%、兆豐金 5.22%、聯電 4.99%','51.5%','金融 35.5%、電腦週邊 22.3%、半導體 17.3%、通信網路 7.6%'],
+  ['高股息','0056 元大高股息','C','0.57%','0.40%','6,883.3','11.14%','南亞 9.76%、永豐金 4.39%、華南金 4.29%、中信金 4.02%、華碩 3.98%','44.4%','金融 29.0%、電腦週邊 19.6%、半導體 17.7%、塑膠 9.5%'],
+  ['市值型','0050 元大台灣50','ABC','0.22%','0.15%','24,284.5','1.75%','台積電 59.58%、聯發科 6.26%、鴻海 2.98%、台達電 2.38%、日月光投控 2.05%','79.5%','半導體 69.0%、金融 9.5%、電子零組件 8.1%、電腦週邊 4.3%'],
+  ['市值型','006208 富邦台50','ABC','0.23%','0.10%','4,045.1','4.18%','台積電 59.33%、聯發科 6.34%、鴻海 3.02%、台達電 2.37%、日月光投控 2.04%','85.5%','電子 87.6%、金融 9.5%、塑膠 1.5%'],
+  ['市值型（替代）','00922 國泰台灣領袖50','ABC','0.38%','0.13%','768.7','11.70%','台積電 42.52%、聯發科 6.93%、鴻海 3.57%、台達電 3.02%、日月光投控 2.69%','67.6%','半導體 55.4%、金融 14.0%、電子零組件 10.7%、電腦週邊 7.4%'],
+  ['市值型（替代）','00923 群益台ESG低碳50','ABC','0.59%','0.32%','324.2','14.42%','台積電 44.30%、聯發科 9.40%、鴻海 4.40%、台達電 3.78%、日月光投控 3.09%','73.5%','半導體 61.5%、電子零組件 12.1%、金融 8.7%、電腦週邊 6.8%'],
+  ['海外股票','009826 貝萊德世界股票','ABC','0.57%','0.45%','93.3','不配息','Apple 4.72%、NVIDIA 3.38%、Microsoft 3.26%、Amazon 2.37%、台積電 1.70%','22.5%','資訊科技 30.2%、金融 16.7%、工業 10.6%、醫療保健 9.4%'],
+  ['海外股票（替代）','00646 元大S&P500','ABC','0.36%','0.30%','488.5','不配息','Apple 8.18%、Microsoft 5.72%、NVIDIA 5.69%、Amazon 3.90%、Alphabet A 2.52%','36.1%','資訊科技 36.8%、金融 11.9%、醫療保健 10.1%、非必需消費 8.9%'],
+  ['海外股票（替代）','009814 富邦標普500','ABC','經理費 0.25%','0.25%','16.7','1.56%','NVIDIA 8.02%、Apple 7.49%、Microsoft 5.93%、Amazon 3.73%、Alphabet A 3.05%（2026/10/14）','39.3%','資訊科技 37.9%、金融 12.2%、通訊服務 9.3%、醫療保健 9.3%'],
+  ['美元短債','00719B 元大美債1-3','AB','0.17%','0.07%','95.2','3.37%','ICE 美國政府 1–3 年期債券指數成分債','',''],
+  ['美元短債','00865B 國泰US短期公債','C','0.16%','0.10%','173.1','不配息','彭博美國短期公債收益指數成分債（剩餘 1 年以下）','',''],
+  ['美國公債','00697B 元大美債7-10','AB','0.37%','0.20%','23.5','3.43%','ICE 美國政府 7–10 年期債券指數成分債','',''],
+  ['美國公債','00679B 元大美債20年','C','0.14%','0.10%','1,505.2','4.25%','ICE 美國政府 20 年期以上債券指數成分債','',''],
+  ['黃金','00635U 期元大S&P黃金','ABC','1.15%','1.00%','140.3','不配息','COMEX 黃金期貨（追蹤 S&P GSCI Gold ER 指數）','','']
+];
+function renderETF(){
+  let h = '<thead><tr><th>類別</th><th>標的</th><th>適用方案</th><th class="n">總管理費用</th><th class="n">近 12 月殖利率</th><th>前五大持股</th><th class="n">前十大合計</th><th>主要產業</th></tr></thead><tbody>';
+  ETF.forEach(r => { const on = r[2].includes(cur);
+    h += `<tr${on?'':' class="muted"'}><td>${r[0]}</td><td><b>${esc(r[1])}</b></td><td>` + r[2].split('').map(x => `<span class="tag ${x===cur?'hit':''}">${x}</span>`).join('') +
+      `</td><td class="n">${r[3]}</td><td class="n">${r[6]}</td><td>${esc(r[7])}</td><td class="n">${r[8]}</td><td>${esc(r[9])}</td></tr>`; });
+  $('etfTable').innerHTML = h + '</tbody>';
+}
+const YLD = {'00713':7.21,'00878':11.72,'0056':11.14,'0050':1.75,'009826':0,'定存':1.5,'00719B':3.37,'00865B':0,'00697B':3.43,'00679B':4.25,'00635U':0};
+const FREQ = {'00713':'季配','00878':'季配','0056':'季配','0050':'半年配','009826':'不配息','定存':'利息（假設值）','00719B':'季配','00865B':'不配息','00697B':'季配','00679B':'季配','00635U':'不配息'};
+const DIVS = {
+  A:[[1,'台股高股息／防禦','00713',15],[2,'台股市值型','0050',5],[3,'海外股票','009826',10],[4,'台幣現金','定存',30],[5,'美元短債','00719B',10],[6,'美國公債','00697B',20],[7,'黃金','00635U',10]],
+  B:[[1,'台股高股息／防禦','00713',10],[1,'台股高股息／防禦','00878',10],[2,'台股市值型','0050',15],[3,'海外股票','009826',15],[4,'台幣現金','定存',10],[5,'美元短債','00719B',10],[6,'美國公債','00697B',20],[7,'黃金','00635U',10]],
+  C:[[1,'台股高股息／防禦','00878',7.5],[1,'台股高股息／防禦','0056',7.5],[2,'台股市值型','0050',30],[3,'海外股票','009826',25],[4,'台幣現金','定存',5],[5,'美元短債','00865B',5],[6,'美國公債','00679B',10],[7,'黃金','00635U',10]]
+};
+function renderDivShell(){
+  const rows = DIVS[cur];
+  let h = '<thead><tr><th>資產類別</th><th>標的</th><th class="n">權重</th><th class="n">金額</th><th class="n">殖利率（%）</th><th>頻率</th><th class="n">估計每年配息</th></tr></thead><tbody>';
+  rows.forEach((r,i) => { h += `<tr><td><i class="sw" style="background:var(--s${r[0]})"></i>${r[1]}</td><td>${r[2]}</td><td class="n">${r[3]}%</td><td class="n" id="dvA${i}"></td><td class="n"><input type="number" id="dvY${i}" min="0" max="30" step="0.01" value="${YLD[r[2]]}" aria-label="${r[2]} 殖利率"></td><td>${FREQ[r[2]]}</td><td class="n" id="dvD${i}"></td></tr>`; });
+  h += '<tr class="total"><td>合計</td><td></td><td class="n">100%</td><td class="n" id="dvAT"></td><td class="n" id="dvYT"></td><td></td><td class="n" id="dvDT"></td></tr></tbody>';
+  $('divTable').innerHTML = h;
+  rows.forEach((r,i) => $('dvY'+i).addEventListener('input', e => { YLD[r[2]] = Math.max(0, parseFloat(e.target.value) || 0); renderDiv(); }));
+}
+function renderDiv(){
+  const a = amt(), rows = DIVS[cur]; let tot = 0;
+  rows.forEach((r,i) => { const v = a * r[3] / 100, d = v * YLD[r[2]] / 100; tot += d; $('dvA'+i).textContent = money(v); $('dvD'+i).textContent = money(d); });
+  $('dvAT').textContent = money(a); $('dvDT').textContent = money(tot);
+  $('dvYT').textContent = (a > 0 ? tot / a * 100 : 0).toFixed(2) + '%';
+  $('divTitle').textContent = `${SCHEMES[cur].label} 配息試算：每年約 ${money(tot)}，平均每月 ${money(tot/12)}`;
+}
+function renderGold(){
+  const rows = [
+    ['所得類別','財產交易所得','證券交易所得'],
+    ['所得稅','賣出價減取得成本與費用後的獲利，併入綜合所得稅，稅率 5% 到 40%','目前停徵，買賣價差不課所得稅'],
+    ['虧損','可扣抵當年度的財產交易所得，不足的部分可在之後三年內扣抵','停徵期間的虧損不能扣抵其他所得'],
+    ['交易稅','無','賣出時課 0.1% 證券交易稅'],
+    ['申報','銀行不會扣繳，要在隔年 5 月自行申報，並保存買賣憑證','不必申報價差'],
+    ['配息','無','00635U 不配息，沒有股利所得'],
+    ['稅以外的成本','無管理費；買賣有價差','經理費 1.00% 加保管費 0.15%，另有期貨轉倉成本；買賣手續費 0.1425%']
+  ];
+  $('goldTable').innerHTML = '<thead><tr><th>項目</th><th>銀行黃金存摺</th><th>黃金 ETF（00635U）</th></tr></thead><tbody>' +
+    rows.map(r => `<tr><td style="white-space:nowrap"><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('') + '</tbody>';
+  $('goldEx').innerHTML = '<thead><tr><th>綜所稅級距</th><th class="n">黃金存摺應納所得稅</th><th class="n">黃金 ETF 應納所得稅</th></tr></thead><tbody>' +
+    [5,12,20,30,40].map(t => `<tr><td>${t}%</td><td class="n">${money(100000*t/100)}</td><td class="n">NT$ 0</td></tr>`).join('') + '</tbody>';
+}
+
+function renderGlobal(){
+  const rows = [
+    ['追蹤指數','標普 TIP 世界股票指數（S&P TIP Global All Cap）','S&P 500','S&P 500'],
+    ['涵蓋範圍','全球已開發與新興市場，大中小型股','美國大型股','美國大型股'],
+    ['成分股數','約 1,500 檔','約 500 檔','約 490 檔'],
+    ['美國占比','63.2%','100%','100%'],
+    ['其他主要國家','日本 5.7%、台灣 3.3%、英國 3.3%、加拿大 3.2%、中國 2.3%','無','無'],
+    ['前十大持股合計','22.5%','36.1%','39.3%'],
+    ['資訊科技占比','30.2%','36.8%','37.9%'],
+    ['台積電權重','1.70%','無','無'],
+    ['費用','經理費加保管費 0.57%','總管理費用 0.36%','經理費 0.25%'],
+    ['規模','約 93 億元','約 488 億元','約 17 億元'],
+    ['掛牌時間','2026 年 8 月','2015 年 12 月','2025 年'],
+    ['配息','不配息','不配息','季配'],
+    ['折溢價（最近一筆）','溢價 1.03%（2026/12/7）','—','—']
+  ];
+  $('glbTable').innerHTML = '<thead><tr><th>項目</th><th>009826 貝萊德世界股票（首選）</th><th>00646 元大S&P500</th><th>009814 富邦標普500</th></tr></thead><tbody>' +
+    rows.map(r => `<tr><td style="white-space:nowrap"><b>${r[0]}</b></td><td>${esc(r[1])}</td><td class="muted">${esc(r[2])}</td><td class="muted">${esc(r[3])}</td></tr>`).join('') + '</tbody>';
+  const ss = Object.keys(SCHEMES), w = (k,s) => ASSETS[k-1].w[s];
+  const reg = s => { const os = w(3,s); return [w(1,s)+w(2,s)+os*0.0331, os*0.6321, os*(1-0.0331-0.6321)]; };
+  let h = '<thead><tr><th>地區</th>' + ss.map(s => `<th class="n ${s===cur?'sel':''}">${SCHEMES[s].label}</th>`).join('') + '</tr></thead><tbody>';
+  ['台灣','美國','其他國家'].forEach((n,i) => { h += `<tr><td>${n}</td>` + ss.map(s => `<td class="n ${s===cur?'sel':''}">${pct(reg(s)[i],1)}</td>`).join('') + '</tr>'; });
+  h += '<tr class="total"><td>股票合計</td>' + ss.map(s => `<td class="n ${s===cur?'sel':''}">${pct(w(1,s)+w(2,s)+w(3,s),0)}</td>`).join('') + '</tr>';
+  $('glbReg').innerHTML = h + '</tbody>';
+}
+function renderAll(){ renderSeg(); renderTiles(); renderBars(); renderAlloc(); renderBT(); renderInst(); renderETF(); renderGlobal(); renderDivShell(); renderDiv(); renderStatic(); }
+
+function showTip(b, x, y){
+  const a = ASSETS[b.dataset.k - 1], s = b.dataset.s, v = a.w[s];
+  tip.innerHTML = `<b>${esc(a.name)}</b><span>${SCHEMES[s].label} ${SCHEMES[s].tag}</span><br>${pct(v)} · ${money(amt() * v / 100)}`;
+  tip.style.display = 'block';
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.min(window.innerWidth - w - 8, Math.max(8, x + 12)) + 'px';
+  tip.style.top = (y + h + 24 > window.innerHeight ? y - h - 12 : y + 16) + 'px';
+}
+$('bars').addEventListener('mousemove', e => { const b = e.target.closest('.block'); b ? showTip(b, e.clientX, e.clientY) : tip.style.display = 'none'; });
+$('bars').addEventListener('mouseleave', () => tip.style.display = 'none');
+$('bars').addEventListener('focusin', e => { const b = e.target.closest('.block'); if (b){ const r = b.getBoundingClientRect(); showTip(b, r.left, r.bottom); } });
+$('bars').addEventListener('focusout', () => tip.style.display = 'none');
+$('schemeSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b){ cur = b.dataset.s; renderAll(); } });
+$('amt').addEventListener('input', () => { fmtAmt(); showNum('amt'); renderAlloc(); renderDiv(); });
+$('tsm').addEventListener('input', () => { showNum('tsm'); renderTiles(); });
+['amt','tsm'].forEach(id => {
+  const el = $(id);
+  el.addEventListener('keydown', e => {
+    if (id === 'amt'){
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown'){
+        e.preventDefault(); const L = LIM.amt, v = Math.min(L.max, Math.max(L.min, checkNum('amt').v + (e.key === 'ArrowUp' ? 1e4 : -1e4)));
+        el.value = commas(v); showNum('amt'); renderAlloc(); renderDiv();
+      } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !/\d/.test(e.key)) e.preventDefault();
+    } else if (['-','+','e','E'].includes(e.key)) e.preventDefault();
+  });
+  el.addEventListener('change', () => { fixNum(id); renderAlloc(); renderDiv(); renderTiles(); });
+  el.addEventListener('wheel', () => el.blur(), {passive:true});
+});
+window.addEventListener('resize', () => { fitLabels(); drawBT(); });
+renderGold();
+/* ================= 後端資料 =================
+   回測與殖利率由 backend/update_data.py 產生，寫在 data/data.json。
+   讀不到檔案時（例如直接用檔案總管開啟）沿用上面內建的數字。 */
+const DATA_URL = '../data/data.json';
+function applyData(d){
+  if (!d || !d.bt || !d.bt.series || !d.bt.series.A || !Array.isArray(d.bt.series.A.g)) return false;
+  ['A','B','C','R'].forEach(k => { if (d.bt.series[k]) BT[k] = d.bt.series[k]; });
+  if (Array.isArray(d.bt.episodes) && d.bt.episodes.length === BT.A.dd.length) BT_EP = d.bt.episodes;
+  setBTMeta(d.bt.start, d.bt.end);
+  if (d.yields){
+    for (const k in d.yields){ const v = +d.yields[k]; if (!(v >= 0)) continue; if (k in YLD) YLD[k] = v;
+      const row = ETF.find(r => r[1].split(' ')[0] === k); if (row && v > 0) row[6] = v.toFixed(2) + '%'; }
+  }
+  const u = new Date(d.updated_at);
+  if (!isNaN(u)) $('mUpd').textContent = u.toLocaleDateString('zh-TW', {timeZone:'Asia/Taipei', year:'numeric', month:'long', day:'numeric'}).replace(/(\d+)年(\d+)月(\d+)日/, '$1 年 $2 月 $3 日') + '（資料至 ' + (d.data_end || d.bt.end).replace(/-/g,'/') + '）';
+  if (Array.isArray(d.warnings) && d.warnings.length) $('mSrc').textContent = ' · 部分資料沿用前次結果';
+  return true;
+}
+setBTMeta('2008-01-02', '2026-12-08');
+renderAll();
+if (/^https?:$/.test(location.protocol)){
+  fetch(DATA_URL + '?t=' + Date.now(), {cache:'no-store'}).then(r => r.ok ? r.json() : Promise.reject(r.status))
+    .then(d => { if (applyData(d)) renderAll(); })
+    .catch(() => { $('mSrc').textContent = ' · 讀不到最新資料，顯示內建數字'; });
+}
+
+/* ================= 外觀設定：背景與字型 ================= */
+const LS_KEY = 'twalloc.settings.v1';
+const THEMES = [['light','淺色','#f9f9f9'],['sepia','米白','#f4efe4'],['night','深夜','#0b0b0b'],['graphite','石墨灰','#1f2226'],['navy','深海藍','#0c1a2e'],['black','純黑','#000000']];
+const ST = {theme:null, custom:'#e6efe9', fs:1, seen:false};
+let uiReady = false;
+function loadST(){
+  try { const o = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); if (o) Object.assign(ST, o); } catch(e){}
+  if (!ST.theme) ST.theme = (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'night' : 'light';
+}
+function saveST(){ try { localStorage.setItem(LS_KEY, JSON.stringify(ST)); } catch(e){} }
+const hex2rgb = h => [1,3,5].map(i => parseInt(h.slice(i,i+2),16));
+const mixHex = (a,b,t) => '#' + hex2rgb(a).map((v,i) => Math.round(v + (hex2rgb(b)[i]-v)*t).toString(16).padStart(2,'0')).join('');
+const lumHex = h => { const c = hex2rgb(h).map(v => { v/=255; return v<=0.03928 ? v/12.92 : Math.pow((v+0.055)/1.055,2.4); }); return 0.2126*c[0]+0.7152*c[1]+0.0722*c[2]; };
+function applyST(){
+  const r = document.documentElement;
+  ['--page','--surface','--grid','--axis'].forEach(v => r.style.removeProperty(v));
+  if (ST.theme === 'custom'){
+    const dark = lumHex(ST.custom) < 0.30;
+    r.dataset.theme = dark ? 'night' : 'light';
+    r.style.setProperty('--page', ST.custom);
+    r.style.setProperty('--surface', dark ? mixHex(ST.custom,'#ffffff',0.07) : mixHex(ST.custom,'#ffffff',0.6));
+    r.style.setProperty('--grid', dark ? mixHex(ST.custom,'#ffffff',0.16) : mixHex(ST.custom,'#000000',0.10));
+    r.style.setProperty('--axis', dark ? mixHex(ST.custom,'#ffffff',0.30) : mixHex(ST.custom,'#000000',0.26));
+  } else r.dataset.theme = ST.theme;
+  r.style.setProperty('--fs', ST.fs);
+  document.querySelectorAll('#themeGroup .swatch').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === ST.theme));
+  $('customColor').value = ST.custom;
+  $('fsLabel').textContent = Math.round(ST.fs*100) + '%';
+  $('fsDown').disabled = ST.fs <= 0.8 + 1e-9; $('fsUp').disabled = ST.fs >= 1.6 - 1e-9;
+  if (uiReady){ fitLabels(); drawBT(); }
+}
+function initAppearance(){
+  const g = $('themeGroup');
+  THEMES.forEach(t => { const b = document.createElement('button'); b.type = 'button'; b.className = 'swatch'; b.dataset.t = t[0]; b.title = t[1]; b.setAttribute('aria-label', '背景：' + t[1]); b.style.background = t[2];
+    b.addEventListener('click', () => { ST.theme = t[0]; applyST(); saveST(); }); g.appendChild(b); });
+  const c = document.createElement('input'); c.type = 'color'; c.id = 'customColor'; c.title = '自訂背景色'; c.setAttribute('aria-label','自訂背景色');
+  c.addEventListener('input', () => { ST.theme = 'custom'; ST.custom = c.value; applyST(); saveST(); }); g.appendChild(c);
+  $('fsDown').addEventListener('click', () => { ST.fs = Math.max(0.8, Math.round((ST.fs-0.1)*10)/10); applyST(); saveST(); });
+  $('fsUp').addEventListener('click', () => { ST.fs = Math.min(1.6, Math.round((ST.fs+0.1)*10)/10); applyST(); saveST(); });
+  $('btnReset').addEventListener('click', () => { ST.theme = 'light'; ST.fs = 1; applyST(); saveST(); });
+}
+
+/* ================= 資料輸出 ================= */
+const cleanTxt = x => String(x).replace(/\s+/g,' ').trim();
+const today = () => { const d = new Date(), p = n => String(n).padStart(2,'0'); return d.getFullYear() + '-' + p(d.getMonth()+1) + '-' + p(d.getDate()); };
+function cellText(c){
+  const inp = c.querySelector('input'); if (inp) return inp.value;
+  const tags = c.querySelectorAll('.tag'); if (tags.length) return [...tags].map(t => t.textContent).join(' ');
+  return cleanTxt(c.textContent);
+}
+function tableData(t, name){
+  return {name, head:[...t.querySelectorAll('thead th')].map(cellText), rows:[...t.querySelectorAll('tbody tr')].map(tr => [...tr.children].map(cellText))};
+}
+function sectionData(sec){
+  const d = {id:sec.id, title:'', tables:[], notes:[], lists:[]};
+  if (sec.id === 'sec-tiles'){
+    d.title = '關鍵指標（' + SCHEMES[cur].label + ' ' + SCHEMES[cur].tag + '）';
+    d.tables.push({name:d.title, head:['指標','數值','說明'], rows:[...sec.querySelectorAll('.tile')].map(t => [cleanTxt(t.querySelector('.l').textContent), cleanTxt(t.querySelector('.v').textContent), cleanTxt(t.querySelector('.d').textContent)])});
+    sec.querySelectorAll('p.note').forEach(n => d.notes.push(cleanTxt(n.textContent)));
+    return d;
+  }
+  d.title = cleanTxt(sec.querySelector('h2').textContent);
+  let sub = d.title;
+  sec.querySelectorAll('h3,table,p.sub,p.note,ol,ul').forEach(el => {
+    if (el.closest('.menu')) return;
+    if (el.tagName === 'H3') sub = cleanTxt(el.textContent);
+    else if (el.tagName === 'TABLE') d.tables.push(tableData(el, sub));
+    else if (el.tagName === 'P') d.notes.push(cleanTxt(el.textContent));
+    else d.lists.push([...el.children].map(li => cleanTxt(li.textContent)));
+  });
+  if (sec.id === 'sec-bars') d.tables.push({name:'三方案權重（%）', head:['資產類別','方案 A','方案 B','方案 C'], rows:ASSETS.map(a => [a.name, a.w.A, a.w.B, a.w.C])});
+  if (sec.id === 'sec-bt') d.tables.push({name:'期初投入 100 元的累積價值（月底數值）', head:['日期','方案 A','方案 B','方案 C'], rows:BT_LAB.map((l,i) => [l, BT.A.g[i], BT.B.g[i], BT.C.g[i]])});
+  return d;
+}
+function download(name, mime, content){
+  const blob = content instanceof Blob ? content : new Blob([content], {type:mime});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800);
+}
+const fileBase = d => '台股資產配置_' + d.title.replace(/[：:（）()\/\\、，。%\s]+/g,'_').replace(/_+$/,'').slice(0,28) + '_' + today();
+const csvCell = v => '"' + String(v).replace(/"/g,'""') + '"';
+function toCSV(list){
+  const out = [];
+  list.forEach(d => d.tables.forEach(t => { out.push(csvCell(d.title === t.name ? t.name : d.title + '｜' + t.name)); out.push(t.head.map(csvCell).join(',')); t.rows.forEach(r => out.push(r.map(csvCell).join(','))); out.push(''); }));
+  return '\ufeff' + out.join('\r\n');
+}
+const mdCell = v => String(v).replace(/\|/g,'\\|');
+function toMD(list, top){
+  let o = top ? '# ' + top + '\n\n輸出日期：' + today() + '｜檢視方案：' + SCHEMES[cur].label + ' ' + SCHEMES[cur].tag + '｜投入金額：' + money(amt()) + '\n\n' : '';
+  list.forEach(d => {
+    o += '## ' + d.title + '\n\n';
+    d.tables.forEach(t => { if (t.name !== d.title) o += '### ' + t.name + '\n\n';
+      o += '| ' + t.head.map(mdCell).join(' | ') + ' |\n| ' + t.head.map(() => '---').join(' | ') + ' |\n' + t.rows.map(r => '| ' + r.map(mdCell).join(' | ') + ' |').join('\n') + '\n\n'; });
+    d.lists.forEach(l => { o += l.map(x => '- ' + x).join('\n') + '\n\n'; });
+    d.notes.forEach(n => { o += n + '\n\n'; });
+  });
+  return o;
+}
+function toJSON(list){
+  const uniq = h => { const seen = {}; return h.map(x => { const k = x || '欄'; seen[k] = (seen[k]||0)+1; return seen[k] > 1 ? k + '_' + seen[k] : k; }); };
+  return JSON.stringify({exportedAt:new Date().toISOString(), scheme:SCHEMES[cur].label + ' ' + SCHEMES[cur].tag, amountTWD:amt(), tsmcWeightPct:checkNum('tsm').v,
+    sections:list.map(d => ({id:d.id, title:d.title, tables:d.tables.map(t => { const h = uniq(t.head); return {name:t.name, rows:t.rows.map(r => Object.fromEntries(r.map((v,i) => [h[i] || ('欄' + (i+1)), v])))}; }), lists:d.lists, notes:d.notes}))}, null, 1);
+}
+function toXLS(list){
+  let b = '';
+  list.forEach(d => { b += '<h3>' + esc(d.title) + '</h3>';
+    d.tables.forEach(t => { if (t.name !== d.title) b += '<p><b>' + esc(t.name) + '</b></p>';
+      b += '<table border="1"><tr>' + t.head.map(h => '<th>' + esc(h) + '</th>').join('') + '</tr>' + t.rows.map(r => '<tr>' + r.map(v => '<td style="mso-number-format:\'\\@\'">' + esc(v) + '</td>').join('') + '</tr>').join('') + '</table><br>'; }); });
+  return '\ufeff<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body>' + b + '</body></html>';
+}
+function printSection(sec){
+  const b = document.body; b.classList.add('print-one'); sec.classList.add('print-target');
+  const top = sec.parentElement.classList.contains('wrap') ? null : sec.closest('.wrap > *'); if (top) top.classList.add('has-target');
+  const done = () => { b.classList.remove('print-one'); sec.classList.remove('print-target'); if (top) top.classList.remove('has-target'); window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done); window.print(); setTimeout(done, 1500);
+}
+const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const resolveVars = x => x.replace(/var\((--[\w-]+)\)/g, (_, n) => cssVar(n));
+const FONT = 'system-ui,-apple-system,"Segoe UI","PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif';
+function svgToPng(svg, w, h, name){
+  const img = new Image(), url = URL.createObjectURL(new Blob([svg], {type:'image/svg+xml;charset=utf-8'}));
+  img.onload = () => { const c = document.createElement('canvas'); c.width = w*2; c.height = h*2; const x = c.getContext('2d'); x.fillStyle = cssVar('--surface'); x.fillRect(0,0,c.width,c.height); x.drawImage(img,0,0,c.width,c.height);
+    URL.revokeObjectURL(url); c.toBlob(b => download(name, 'image/png', b), 'image/png'); };
+  img.onerror = () => { URL.revokeObjectURL(url); window.__pngError = true; };
+  img.src = url;
+}
+function pngBars(){
+  const W = 980, L = 150, R = 24, top = 86, rowH = 52, H = top + rowH*3 + 20, ss = Object.keys(SCHEMES);
+  let g = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family='${FONT}'><rect width="${W}" height="${H}" fill="var(--surface)"/>`;
+  g += `<text x="24" y="32" font-size="18" font-weight="650" fill="var(--ink)">三方案配置比較</text>`;
+  let lx = 24; ASSETS.forEach(a => { g += `<rect x="${lx}" y="50" width="10" height="10" rx="3" fill="var(--s${a.k})"/><text x="${lx+16}" y="60" font-size="13" fill="var(--ink2)">${a.short}</text>`; lx += 30 + a.short.length*14; });
+  ss.forEach((s,i) => { const y = top + i*rowH; let x = L; const bw = W - L - R;
+    g += `<text x="24" y="${y+15}" font-size="14" font-weight="650" fill="var(--ink)">${SCHEMES[s].label} ${SCHEMES[s].tag}</text><text x="24" y="${y+32}" font-size="12" fill="var(--ink2)">股票 ${expo(s).stock}%</text>`;
+    ASSETS.forEach(a => { const w = bw * a.w[s] / 100;
+      g += `<rect x="${x+1}" y="${y+2}" width="${Math.max(0,w-2)}" height="28" rx="4" fill="var(--s${a.k})"/>`;
+      if (w > 34) g += `<text x="${x+8}" y="${y+21}" font-size="12" font-weight="600" fill="${a.k===4 ? 'var(--on4)' : '#ffffff'}">${a.w[s]}%</text>`;
+      x += w; }); });
+  svgToPng(resolveVars(g + '</svg>'), W, H, '台股資產配置_三方案配置比較_' + today() + '.png');
+}
+function pngBT(){
+  const sv = $('btChart').firstElementChild, vb = sv.getAttribute('viewBox').split(' ').map(Number), W = vb[2], H = vb[3] + 56, fz = parseFloat(cssVar('--fs')) || 1;
+  let inner = sv.innerHTML.replace(/<rect id="btHit"[^>]*>(<\/rect>)?/, '').replace(/visibility="visible"/g, 'visibility="hidden"');
+  const g = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family='${FONT}'><style>.ax{font-size:${12*fz}px;fill:var(--ink2)}.endl{font-size:${12*fz}px;fill:var(--ink);font-weight:600}</style><rect width="${W}" height="${H}" fill="var(--surface)"/>` +
+    `<text x="12" y="26" font-size="16" font-weight="650" fill="var(--ink)">期初投入 100 元的累積價值（2008/1/2 至 2026/12/8，月底數值，對數刻度）</text><text x="12" y="46" font-size="12" fill="var(--ink2)">粗線：${SCHEMES[cur].label} ${SCHEMES[cur].tag}；細線：其他方案</text><g transform="translate(0,56)">${inner}</g></svg>`;
+  svgToPng(resolveVars(g), W, H, '台股資產配置_回測走勢圖_' + today() + '.png');
+}
+function exportSection(sec, fmt){
+  const d = sectionData(sec), base = fileBase(d);
+  if (fmt === 'csv') download(base + '.csv', 'text/csv;charset=utf-8', toCSV([d]));
+  else if (fmt === 'xls') download(base + '.xls', 'application/vnd.ms-excel;charset=utf-8', toXLS([d]));
+  else if (fmt === 'json') download(base + '.json', 'application/json;charset=utf-8', toJSON([d]));
+  else if (fmt === 'md') download(base + '.md', 'text/markdown;charset=utf-8', toMD([d]));
+  else if (fmt === 'pdf') printSection(sec);
+  else if (fmt === 'png') (sec.id === 'sec-bars' ? pngBars : pngBT)();
+}
+function exportAll(fmt){
+  const list = [...document.querySelectorAll('[data-exp]')].map(sectionData), base = '台股資產配置_全部資料_' + today();
+  if (fmt === 'csv') download(base + '.csv', 'text/csv;charset=utf-8', toCSV(list));
+  else if (fmt === 'xls') download(base + '.xls', 'application/vnd.ms-excel;charset=utf-8', toXLS(list));
+  else if (fmt === 'json') download(base + '.json', 'application/json;charset=utf-8', toJSON(list));
+  else if (fmt === 'md') download(base + '.md', 'text/markdown;charset=utf-8', toMD(list, '台股資產配置試算儀表板'));
+  else if (fmt === 'pdf') window.print();
+}
+const FMT_LABEL = {csv:'CSV（試算表）', xls:'Excel（.xls）', json:'JSON', md:'Markdown', png:'PNG 圖檔', pdf:'PDF（列印此區塊）'};
+function buildMenu(wrap, label, fmts, handler){
+  wrap.classList.add('menu-wrap');
+  wrap.innerHTML = `<button type="button" class="btn" aria-haspopup="true" aria-expanded="false">${label}</button><div class="menu" role="menu">` + fmts.map(f => `<button type="button" role="menuitem" data-f="${f[0]}">${f[1]}</button>`).join('') + '</div>';
+  const btn = wrap.firstElementChild, menu = wrap.lastElementChild;
+  btn.addEventListener('click', e => { e.stopPropagation(); const open = !menu.classList.contains('open'); closeMenus(); if (open){ menu.classList.add('open'); btn.setAttribute('aria-expanded','true'); } });
+  menu.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; closeMenus(); handler(b.dataset.f); });
+}
+function closeMenus(){ document.querySelectorAll('.menu.open').forEach(m => { m.classList.remove('open'); m.previousElementSibling.setAttribute('aria-expanded','false'); }); }
+function initExport(){
+  document.querySelectorAll('[data-exp]:not(#sec-warn):not(#sec-src):not(#sec-gold):not(#sec-reb):not(#sec-fit):not(#sec-glb):not(#sec-tiles)').forEach(sec => {
+    const hasTable = sec.id === 'sec-tiles' || sec.id === 'sec-bars' || !!sec.querySelector('table');
+    let f = hasTable ? ['csv','xls','json','md'] : ['md','json'];
+    if (sec.id === 'sec-bars' || sec.id === 'sec-bt') f = ['png'].concat(f);
+    f.push('pdf');
+    const w = document.createElement('div'); w.className = 'exp';
+    buildMenu(w, '⬇ 輸出 ▾', f.map(x => [x, FMT_LABEL[x]]), fmt => exportSection(sec, fmt));
+    if (sec.id === 'sec-tiles') sec.querySelector('.tiles-head').appendChild(w); else sec.insertBefore(w, sec.firstChild);
+  });
+  buildMenu($('allExp'), '⬇ 全部輸出 ▾', [['xls','全部表格 Excel（.xls）'],['csv','全部表格 CSV'],['json','全部資料 JSON'],['md','完整 Markdown 報告'],['pdf','整頁 PDF（列印）']], exportAll);
+  document.addEventListener('click', closeMenus);
+}
+
+/* ================= 使用指引與逐步導覽 ================= */
+const TOUR = [
+  ['#topbar', '頂端工具列', '這一列會固定在畫面最上方。可以開啟使用指引、更換背景顏色、調整字型大小，以及一次輸出全部資料。'],
+  ['#sec-ctl', '先選方案、填金額', '點選方案 A、B 或 C，全頁內容會切換到該方案。投入金額用來把權重換算成新台幣金額；台積電權重用來估算集中度。'],
+  ['#sec-tiles', '關鍵指標', '五張卡片摘要目前方案的股票比重、台股比重、台幣與美元資產，以及台積電估計占比。超過 20% 會出現黃色警示。'],
+  ['#sec-bars', '三方案配置比較', '每條橫條是一個方案的 100%，色塊越寬權重越高。目前檢視的方案有淡藍底。點一下色塊可看金額。'],
+  ['#sec-alloc', '配置明細', '這裡列出每類資產的權重與換算後的金額。「再平衡區間」是容許範圍，實際權重超出才需要調整。'],
+  ['#sec-bt', '回測', '先看最大回撤是否能接受，再看年化報酬。走勢圖可用滑鼠查看各月數值；下方有各年度報酬、八段下跌期間與再平衡方式比較。'],
+  ['#sec-inst', '標的對照', '每一類資產可用的 ETF 與注意事項。方案標籤有底色代表目前方案適用，灰色的列不適用。'],
+  ['#sec-etf', 'ETF 成分權重與費用率', '比較各檔 ETF 的總管理費用、近 12 月殖利率、前五大持股與主要產業，用來在同類別裡挑標的。'],
+  ['#sec-div', '配息試算', '依投入金額估算目前方案每年可領的配息。殖利率欄可以直接改數字，試算比較保守的情境。'],
+  ['#sec-bt .exp', '輸出這個區塊', '有數據的區塊右上角都有「輸出」，可存成 CSV、Excel、JSON、Markdown 或 PDF；配置比較圖與回測走勢圖另外可存成 PNG。導覽到此結束。']
+];
+let tourI = -1;
+function openGuide(){ $('guide').classList.add('open'); $('hint').style.display = 'none'; ST.seen = true; saveST(); $('guideClose').focus(); }
+function closeGuide(){ $('guide').classList.remove('open'); }
+function placeTour(){
+  if (tourI < 0) return;
+  const el = document.querySelector(TOUR[tourI][0]); if (!el) return;
+  const r = el.getBoundingClientRect(), hi = $('tourHi'), pop = $('tourPop'), pad = 6;
+  const top = Math.max(4, r.top - pad), h = Math.min(window.innerHeight - 8, r.bottom + pad) - top;
+  hi.style.cssText = `display:block;left:${Math.max(4, r.left-pad)}px;top:${top}px;width:${Math.min(window.innerWidth-8, r.width+pad*2)}px;height:${Math.max(24,h)}px`;
+  pop.style.display = 'block';
+  const pw = pop.offsetWidth, ph = pop.offsetHeight;
+  let py = r.bottom + pad + 10; if (py + ph > window.innerHeight - 8) py = r.top - pad - 10 - ph; if (py < 8) py = Math.max(8, window.innerHeight - ph - 12);
+  let px = Math.min(window.innerWidth - pw - 12, Math.max(12, r.left));
+  pop.style.left = px + 'px'; pop.style.top = py + 'px';
+}
+function showTour(i){
+  tourI = i; const t = TOUR[i], el = document.querySelector(t[0]); if (!el) return endTour();
+  $('tourT').textContent = t[1]; $('tourX').textContent = t[2]; $('tourN').textContent = (i+1) + ' / ' + TOUR.length;
+  $('tourPrev').disabled = i === 0; $('tourNext').textContent = i === TOUR.length-1 ? '完成' : '下一步';
+  $('tourBlock').style.display = 'block';
+  if (t[0] !== '#topbar'){ const r = el.getBoundingClientRect(), tb = $('topbar').offsetHeight + 12; window.scrollTo(0, window.scrollY + r.top - tb - (r.height < window.innerHeight*0.5 ? 40 : 0)); }
+  placeTour(); $('tourNext').focus();
+}
+function startTour(){ closeGuide(); closeMenus(); showTour(0); }
+function endTour(){ tourI = -1; ['tourBlock','tourHi','tourPop'].forEach(id => $(id).style.display = 'none'); }
+function initGuide(){
+  $('btnGuide').addEventListener('click', openGuide); $('guideClose').addEventListener('click', closeGuide);
+  $('guide').addEventListener('click', e => { if (e.target === $('guide')) closeGuide(); const go = e.target.closest('[data-go]'); if (go){ closeGuide(); const el = $(go.dataset.go); if (el) window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - $('topbar').offsetHeight - 12); } });
+  $('guideNav').innerHTML = [['g-quick','快速開始'],['g-ctl','輸入欄位'],['g-sec','各區塊怎麼讀'],['g-ui','外觀設定'],['g-exp','資料輸出'],['g-term','名詞說明'],['g-warn','注意事項']].map(x => `<button type="button" class="btn" data-sec="${x[0]}">${x[1]}</button>`).join('');
+  $('guideNav').addEventListener('click', e => { const b = e.target.closest('[data-sec]'); if (b) $(b.dataset.sec).scrollIntoView({block:'start'}); });
+  $('btnTour').addEventListener('click', startTour);
+  $('tourEnd').addEventListener('click', endTour);
+  $('tourPrev').addEventListener('click', () => { if (tourI > 0) showTour(tourI-1); });
+  $('tourNext').addEventListener('click', () => { if (tourI < TOUR.length-1) showTour(tourI+1); else endTour(); });
+  window.addEventListener('scroll', placeTour, {passive:true}); window.addEventListener('resize', placeTour);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape'){ if (tourI >= 0) endTour(); else if ($('guide').classList.contains('open')) closeGuide(); else closeMenus(); }
+    else if (tourI >= 0 && e.key === 'ArrowRight') $('tourNext').click();
+    else if (tourI >= 0 && e.key === 'ArrowLeft') $('tourPrev').click();
+  });
+  $('hintGo').addEventListener('click', openGuide);
+  $('hintNo').addEventListener('click', () => { $('hint').style.display = 'none'; ST.seen = true; saveST(); });
+  if (!ST.seen) $('hint').style.display = 'block';
+}
+
+loadST(); initAppearance(); initExport(); initGuide(); uiReady = true; applyST();
+/* ================= 回到頁首 ================= */
+(function(){
+  const b = $('toTop');
+  const upd = () => b.classList.toggle('show', window.scrollY > 500 && tourI < 0);
+  window.addEventListener('scroll', upd, {passive:true});
+  b.addEventListener('click', () => { const smooth = !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); window.scrollTo({top:0, behavior: smooth ? 'smooth' : 'auto'}); });
+  upd();
+})();
+
+
+
+/* ================= 手機版 ================= */
+(function(){
+  const TABS = {home:['sec-ctl','sec-tiles','sec-bars','sec-alloc'], bt:['sec-bt'], etf:['sec-inst','sec-etf','sec-glb'], calc:['sec-div','sec-gold'], more:['sec-reb','sec-fit','sec-src','sec-warn']};
+  const tabOf = {};
+  [...document.querySelector('.wrap').children].forEach(el => {
+    let t = 'more';
+    if (el.tagName === 'HEADER') t = 'home';
+    else for (const k in TABS) if (TABS[k].some(id => el.id === id || el.querySelector('#' + id))) { t = k; break; }
+    el.dataset.tab = t;
+  });
+  for (const k in TABS) TABS[k].forEach(id => tabOf[id] = k);
+  let curTab = 'home';
+  function setTab(t, keepScroll){
+    curTab = t;
+    document.querySelectorAll('[data-tab]').forEach(el => el.classList.toggle('on', el.dataset.tab === t));
+    document.querySelectorAll('#mnav button').forEach(b => { if (b.dataset.t === t) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
+    tip.style.display = 'none';
+    if (!keepScroll) window.scrollTo(0, 0);
+    fitLabels(); drawBT();
+    try { sessionStorage.setItem('twalloc.tab', t); } catch(e){}
+  }
+  function tabFor(el){ const host = el.closest('[data-tab]'); return host ? host.dataset.tab : null; }
+  $('mnav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.t); });
+
+  /* 頂端列：標題、指引、設定、輸出；第二列是方案切換 */
+  const bar = document.querySelector('#topbar .in');
+  const title = document.createElement('span'); title.id = 'mTitle'; title.textContent = '台股資產配置';
+  const setBtn = document.createElement('button'); setBtn.type = 'button'; setBtn.className = 'btn'; setBtn.id = 'btnSet'; setBtn.textContent = '設定';
+  const themeG = $('themeGroup'), fontG = $('fsDown').parentElement, resetB = $('btnReset');
+  $('setTheme').appendChild(themeG); $('setFont').appendChild(fontG); $('setReset').appendChild(resetB);
+  bar.querySelector('.tb-spacer').remove();
+  bar.insertBefore(title, bar.firstChild); bar.insertBefore(setBtn, $('allExp'));
+  $('allExp').firstElementChild.textContent = '⬇ 輸出';
+  const row = document.createElement('div'); row.id = 'schemeRow';
+  const segHost = $('schemeSeg').parentElement; row.appendChild($('schemeSeg')); segHost.remove();
+  $('topbar').appendChild(row);
+  setBtn.addEventListener('click', () => $('setSheet').classList.add('open'));
+  $('setClose').addEventListener('click', () => $('setSheet').classList.remove('open'));
+  document.querySelectorAll('.sheet').forEach(sh => sh.addEventListener('click', e => { if (e.target === sh) sh.classList.remove('open'); }));
+
+  /* 表格改為卡片 */
+  const STACK = {instTable:'', etfTable:'', goldTable:'', fitTable:'', btSum:'kv', btReb:'kv', btRecent:'kv', divTable:'kv'};
+  function labelTables(){
+    document.querySelectorAll('table').forEach(t => {
+      const inGuide = !!t.closest('.guide');
+      if (!(t.id in STACK) && !inGuide) return;
+      t.classList.add('stack'); if (STACK[t.id]) t.classList.add(STACK[t.id]);
+      const heads = [...t.querySelectorAll('thead th')].map(h => h.textContent.trim());
+      t.querySelectorAll('tbody tr').forEach(tr => { [...tr.children].forEach((td,i) => td.dataset.label = heads[i] || ''); tr.classList.toggle('sel-row', !!tr.querySelector('td.sel')); });
+    });
+  }
+  const FOLD = {instTable:1, etfTable:1};
+  function foldTables(){ for (const id in FOLD){ const t = $(id); t.classList.add('fold');
+    if (!t.parentElement.previousElementSibling || !t.parentElement.previousElementSibling.classList.contains('fold-hint')){ const h = document.createElement('p'); h.className = 'fold-hint'; h.textContent = '點一下卡片可展開詳細內容。'; t.parentElement.parentElement.insertBefore(h, t.parentElement); } } }
+  document.addEventListener('click', e => { const tr = e.target.closest && e.target.closest('table.fold tbody tr'); if (tr && !e.target.closest('a')) tr.classList.toggle('open'); });
+  const _renderAlloc = renderAlloc;
+  renderAlloc = function(){ _renderAlloc(); [...document.querySelectorAll('#allocTable tbody tr')].forEach((tr,i) => { if (ASSETS[i]) tr.firstElementChild.innerHTML = `<i class="sw" style="background:var(--s${ASSETS[i].k})"></i>${ASSETS[i].short}`; }); document.querySelectorAll('#allocTable tbody tr').forEach(tr => { const td = tr.lastElementChild; if (td && /–/.test(td.textContent)) td.textContent = td.textContent.replace(/%\s*–\s*/,'–'); }); const hs = document.querySelectorAll('#allocTable thead th'); if (hs.length > 2){ hs[hs.length-2].textContent = '金額'; hs[hs.length-1].textContent = '再平衡區間'; } };
+  const _pngBT = pngBT;
+  pngBT = function(){ const b = $('btChart'); b.style.width = '900px'; drawBT(); _pngBT(); b.style.width = ''; drawBT(); };
+  /* 回測的年度表與下跌期間表：縮短表頭與期間名稱，讓四欄數字在手機上完整顯示 */
+  const _renderBT = renderBT;
+  renderBT = function(){ _renderBT();
+    ['btYear','btDD'].forEach(id => { const t = $(id);
+      t.querySelectorAll('thead th').forEach((th,i) => { if (i === 0) return; const x = th.textContent.trim(); th.textContent = x.indexOf('0050') >= 0 ? '0050' : x.replace('方案 ',''); });
+      t.querySelectorAll('tbody tr').forEach(tr => { const td = tr.firstElementChild, x = td.textContent.trim();
+        const m = x.match(/^(.*?)（(.*)）$/);
+        if (id === 'btYear') td.innerHTML = m ? esc(m[1].replace(' 年','')) + ' <small>' + esc(m[2]) + '</small>' : esc(x.replace(' 年',''));
+        else { const p = x.match(/^(\d{4}(?:–\d{4})? 年)\s*(.*)$/), rest = p ? p[2].replace(/（/g,'・').replace(/）/g,'').replace(/^・/,'').trim() : ''; td.innerHTML = p ? esc(p[1]) + (rest ? '<small>' + esc(rest) + '</small>' : '') : esc(x); }
+      });
+    });
+  };
+  const _renderAll = renderAll;
+  renderAll = function(){ _renderAll(); labelTables(); };
+  renderAlloc(); renderBT(); labelTables(); foldTables();
+
+  /* 點一下看數值 */
+  let tapSeq = 0;
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('.block');
+    // 部分手機瀏覽器在點擊後會補送 mouseleave 把提示框關掉，所以點擊後短時間內再顯示一次
+    const seq = ++tapSeq, again = fn => { fn(); [80, 300].forEach(ms => setTimeout(() => { if (seq === tapSeq) fn(); }, ms)); };
+    if (b){ const x = e.clientX, y = e.clientY; again(() => showTip(b, x, y)); return; }
+    if (e.target.id === 'btHit'){ const x = e.clientX, y = e.clientY; again(() => { const h = $('btHit'); if (h) h.dispatchEvent(new MouseEvent('mousemove', {clientX:x, clientY:y, bubbles:true})); }); return; }
+    if (!e.target.closest || !e.target.closest('#tip')) tip.style.display = 'none';
+  });
+  window.addEventListener('scroll', () => { if (tourI < 0){ tapSeq++; tip.style.display = 'none'; } }, {passive:true});
+
+  /* 輸出：手機版只留 CSV、JSON、Markdown、PNG；不能存檔時改為複製 */
+  document.querySelectorAll('.menu button[data-f="xls"],.menu button[data-f="pdf"]').forEach(b => b.remove());
+  document.querySelectorAll('.guide table tbody tr').forEach(tr => { const c = tr.firstElementChild.textContent.trim(); if (c === 'Excel' || c === 'PDF') tr.remove(); });
+  let DL = null; const FRAMED = (() => { try { return window.self !== window.top; } catch(e){ return true; } })();
+  try { if (window.claude && claude.use) claude.use('downloads').then(d => { DL = d; }).catch(() => {}); } catch(e){}
+  let toastT = 0;
+  function toast(msg){ const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => t.style.display = 'none', 2600); }
+  function copySheet(text){ $('copyText').value = text.replace(/^﻿/, ''); $('copySheet').classList.add('open'); }
+  $('copyClose').addEventListener('click', () => $('copySheet').classList.remove('open'));
+  $('copyBtn').addEventListener('click', () => { const ta = $('copyText');
+    const fb = () => { ta.focus(); ta.select(); toast('已選取全部內容，請長按後選「複製」'); };
+    try { navigator.clipboard.writeText(ta.value).then(() => toast('已複製到剪貼簿'), fb); } catch(e){ fb(); } });
+  const _download = download;
+  download = function(name, mime, content){
+    const isText = typeof content === 'string';
+    if (DL){ DL.save({filename:name, data:content}).then(() => toast('已儲存 ' + name)).catch(err => { if (err && err.code === 'declined') return; if (isText) copySheet(content); else toast('這個環境無法存圖，請改用瀏覽器開啟'); }); return; }
+    if (FRAMED){ if (isText) copySheet(content); else toast('這個環境無法存圖，請改用瀏覽器開啟'); return; }
+    _download(name, mime, content); toast('已下載 ' + name);
+  };
+
+  /* 指引：跳到區塊前先切分頁 */
+  $('guide').addEventListener('click', e => { const go = e.target.closest('[data-go]'); if (go){ const el = $(go.dataset.go); const t = el && tabFor(el); if (t) setTab(t, true); } }, true);
+
+  /* 逐步導覽（手機版步驟） */
+  TOUR.length = 0;
+  [['#topbar .in','頂端列','「指引」可以隨時再開這份說明；「設定」可換背景顏色與字型大小；「輸出」可一次輸出全部資料。',1],
+   ['#schemeRow','切換方案','點選方案 A、B 或 C，所有分頁的內容都會切換到該方案。這一列會固定在畫面上方。',1],
+   ['#mnav','底部分頁','內容分成五個分頁：總覽、回測、標的、試算、更多。點一下就能切換。',1],
+   ['#sec-ctl','填金額','輸入打算配置的新台幣金額，配置明細與配息試算會換算成實際金額。台積電權重用來估算集中度。'],
+   ['#sec-tiles','關鍵指標','摘要目前方案的股票比重、台幣與美元資產，以及台積電估計占比。超過 20% 會出現黃色警示。'],
+   ['#sec-bars','三方案配置比較','每條橫條是一個方案的 100%，色塊越寬權重越高。點一下色塊可看金額。'],
+   ['#sec-bt','回測','先看最大回撤能不能接受，再看年化報酬。點一下走勢圖可看各月數值，往下還有各年度報酬與八段下跌期間。'],
+   ['#sec-inst','標的','每一類資產可用的 ETF。藍色邊框的卡片代表目前方案適用；往下有各檔 ETF 的費用與持股。'],
+   ['#sec-div','試算','依投入金額估算目前方案每年可領的配息，殖利率可以直接改。往下是黃金存摺與黃金 ETF 的稅務比較。'],
+   ['#sec-bt .exp','輸出這個區塊','有數據的區塊右上角都有「輸出」，可存成 CSV、JSON 或 Markdown；配置比較圖與回測走勢圖可存成 PNG。導覽到此結束。']
+  ].forEach(x => TOUR.push(x));
+  showTour = function(i){
+    $('toast').style.display = 'none';
+    tourI = i; const t = TOUR[i]; let el = document.querySelector(t[0]); if (!el) return endTour();
+    const tb = tabFor(el); if (tb && tb !== curTab) setTab(tb, true);
+    $('tourT').textContent = t[1]; $('tourX').textContent = t[2]; $('tourN').textContent = (i+1) + ' / ' + TOUR.length;
+    $('tourPrev').disabled = i === 0; $('tourNext').textContent = i === TOUR.length-1 ? '完成' : '下一步';
+    $('tourBlock').style.display = 'block';
+    if (!t[3]){ const r = el.getBoundingClientRect(); window.scrollTo(0, window.scrollY + r.top - $('topbar').offsetHeight - 10); }
+    placeTour();
+  };
+  const _end = endTour; endTour = function(){ _end(); };
+  const _openGuide = openGuide; openGuide = function(){ $('setSheet').classList.remove('open'); _openGuide(); };
+  $('btnGuide').textContent = '指引';
+
+  let start = 'home'; try { start = sessionStorage.getItem('twalloc.tab') || 'home'; } catch(e){}
+  setTab(TABS[start] ? start : 'home');
+  window.addEventListener('resize', () => { fitLabels(); });
+})();
+
+</script>
+</body>
+</html>
