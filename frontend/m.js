@@ -39,7 +39,7 @@
   document.querySelectorAll('.sheet').forEach(sh => sh.addEventListener('click', e => { if (e.target === sh) sh.classList.remove('open'); }));
 
   /* 表格改為卡片 */
-  const STACK = {instTable:'', etfTable:'', goldTable:'', fitTable:'', btSum:'kv', btReb:'kv', btRecent:'kv'};
+  const STACK = {instTable:'', etfTable:'', goldTable:'', fitTable:'', };
   function labelTables(){
     document.querySelectorAll('table').forEach(t => {
       const inGuide = !!t.closest('.guide');
@@ -57,18 +57,6 @@
   renderAlloc = function(){ _renderAlloc(); [...document.querySelectorAll('#allocTable tbody tr')].forEach((tr,i) => { if (ASSETS[i]) tr.firstElementChild.innerHTML = `<i class="sw" style="background:var(--s${ASSETS[i].k})"></i>${ASSETS[i].short}`; }); document.querySelectorAll('#allocTable tbody tr').forEach(tr => { const td = tr.lastElementChild; if (td && /–/.test(td.textContent)) td.textContent = td.textContent.replace(/%\s*–\s*/,'–'); }); const hs = document.querySelectorAll('#allocTable thead th'); if (hs.length > 2){ hs[hs.length-2].textContent = '金額'; hs[hs.length-1].textContent = '再平衡區間'; } };
   const _pngBT = pngBT;
   pngBT = function(){ const b = $('btChart'); b.style.width = '900px'; drawBT(); _pngBT(); b.style.width = ''; drawBT(); };
-  /* 回測的年度表與下跌期間表：縮短表頭與期間名稱，讓四欄數字在手機上完整顯示 */
-  const _renderBT = renderBT;
-  renderBT = function(){ _renderBT();
-    ['btYear','btDD'].forEach(id => { const t = $(id);
-      t.querySelectorAll('thead th').forEach((th,i) => { if (i === 0) return; const x = th.textContent.trim(); th.textContent = x.indexOf('0050') >= 0 ? '0050' : x.replace('方案 ',''); });
-      t.querySelectorAll('tbody tr').forEach(tr => { const td = tr.firstElementChild, x = td.textContent.trim();
-        const m = x.match(/^(.*?)（(.*)）$/);
-        if (id === 'btYear') td.innerHTML = m ? esc(m[1].replace(' 年','')) + ' <small>' + esc(m[2]) + '</small>' : esc(x.replace(' 年',''));
-        else { const p = x.match(/^(\d{4}(?:–\d{4})? 年)\s*(.*)$/), rest = p ? p[2].replace(/（/g,'・').replace(/）/g,'').replace(/^・/,'').trim() : ''; td.innerHTML = p ? esc(p[1]) + (rest ? '<small>' + esc(rest) + '</small>' : '') : esc(x); }
-      });
-    });
-  };
   /* 配息試算改為條列式後，頻率欄用較短的寫法，讓每個標的維持兩行 */
   const _renderDivShell = renderDivShell;
   renderDivShell = function(){ _renderDivShell(); document.querySelectorAll('#divTable tbody td:nth-child(6)').forEach(td => { if (td.textContent.indexOf('假設') >= 0) td.textContent = '假設值'; }); };
@@ -83,7 +71,7 @@
     // 部分手機瀏覽器在點擊後會補送 mouseleave 把提示框關掉，所以點擊後短時間內再顯示一次
     const seq = ++tapSeq, again = fn => { fn(); [80, 300].forEach(ms => setTimeout(() => { if (seq === tapSeq) fn(); }, ms)); };
     if (b){ const x = e.clientX, y = e.clientY; again(() => showTip(b, x, y)); return; }
-    if (e.target.id === 'btHit'){ const x = e.clientX, y = e.clientY; again(() => { const h = $('btHit'); if (h) h.dispatchEvent(new MouseEvent('mousemove', {clientX:x, clientY:y, bubbles:true})); }); return; }
+    if (e.target.id === 'btHit') return;      // 回測走勢圖自己處理點擊
     if (!e.target.closest || !e.target.closest('#tip')) tip.style.display = 'none';
   });
   window.addEventListener('scroll', () => { if (tourI < 0){ tapSeq++; tip.style.display = 'none'; } }, {passive:true});
@@ -119,7 +107,7 @@
    ['#sec-ctl','填金額','輸入打算配置的新台幣金額，配置明細與配息試算會換算成實際金額。台積電權重用來估算集中度。'],
    ['#sec-tiles','關鍵指標','摘要目前方案的股票比重、台幣與美元資產，以及台積電估計占比。超過 20% 會出現黃色警示。'],
    ['#sec-bars','三方案配置比較','每條橫條是一個方案的 100%，色塊越寬權重越高。點一下色塊可看金額。'],
-   ['#sec-bt','回測','先看最大回撤能不能接受，再看年化報酬。點一下走勢圖可看各月數值，往下還有各年度報酬與八段下跌期間。'],
+   ['#sec-bt','回測','先看最大回撤能不能接受，再看年化報酬。可以選回測的起訖年月或重大事件，也能調整配息與稅費的假設。點一下走勢圖可看當天數值。'],
    ['#sec-inst','標的','每一類資產可用的 ETF。藍色邊框的卡片代表目前方案適用；往下有各檔 ETF 的費用與持股。'],
    ['#sec-div','試算','依投入金額估算目前方案每年可領的配息，殖利率可以直接改。往下是黃金存摺與黃金 ETF 的稅務比較。'],
    ['#sec-bt .exp','輸出這個區塊','有數據的區塊右上角都有「輸出」，可存成 CSV、JSON 或 Markdown；配置比較圖與回測走勢圖可存成 PNG。導覽到此結束。']

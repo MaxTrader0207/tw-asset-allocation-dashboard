@@ -43,13 +43,14 @@ jobs:
           if [ "$FORCE" = "true" ]; then python backend/update_data.py --force; else python backend/update_data.py; fi
       - name: Commit data
         run: |
-          if git diff --quiet -- docs/data/data.json; then
+          git add -N docs/data
+          if git diff --quiet -- docs/data; then
             echo "資料沒有變動"
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add docs/data/data.json
+            git add docs/data
             git commit -m "Update data $(date -u +%Y-%m-%d)"
-            git pull --rebase origin main
-            git push
+            git pull --rebase origin "${GITHUB_REF_NAME}"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
           fi

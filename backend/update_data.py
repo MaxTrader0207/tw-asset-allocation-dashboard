@@ -26,6 +26,7 @@ OUT = os.path.join(ROOT, "docs", "data", "data.json")
 API = "https://api.finmindtrade.com/api/v4/data"
 TRADING_DAYS = 252
 TPE = dt.timezone(dt.timedelta(hours=8))
+PRICE_ONLY = {}      # {代號: ({日期: 不含息價格指數}, {除息日: 配息 ÷ 前一日收盤})}
 
 
 # ------------------------------------------------------------------ 抓資料
@@ -84,6 +85,7 @@ def tw_total_return(ticker, start, splits):
             divs[r["date"]] = divs.get(r["date"], 0.0) + v
     sp = dict(splits.get(ticker, {}))
     idx, out, close = 100.0, {px[0][0]: 100.0}, {px[0][0]: px[0][1]}
+    pidx, pout, frac = 100.0, {px[0][0]: 100.0}, {}      # 不含息的價格指數、除息日的配息占前一日收盤比例
     for i in range(1, len(px)):
         d, c = px[i]
         prev = px[i - 1][1]
@@ -100,6 +102,11 @@ def tw_total_return(ticker, start, splits):
         idx *= c / base
         out[d] = idx
         close[d] = c
+        pidx *= c / (sp[d] if d in sp else prev)
+        pout[d] = pidx
+        if d in divs and d not in sp:
+            frac[d] = divs[d] / prev
+    PRICE_ONLY[ticker] = (pout, frac)
     return out, close, sorted(divs.items())
 
 
@@ -396,6 +403,46 @@ def main():
         sys.exit("還原後的年度報酬與參考值差距過大，疑似資料有問題，未寫入。確認無誤後可加 --force。")
 
     bt = run_backtests(dates, px_spliced, px_actual, cfg, prev_series)
+
+    # 日資料序列：給前端「自選起訖區間」用，前端依選定的起訖月份與各項假設重新回測。
+    # p：不含息的價格指數（回測起始日 = 100）；d：[[交易日序號, 配息 ÷ 前一日收盤], ...]。
+    # 掛牌前：台股替代標的沿用它的價格與配息；美股替代標的只有含息報酬，配息視為已內含。
+    pos = {d: i for i, d in enumerate(dates)}
+    assets = {}
+    for t in core:
+        own_p = on_dates(PRICE_ONLY[t][0], dates)
+        first = next(i for i, v in enumerate(px_actual[t]) if v is not None)
+        prox = cfg["proxies"].get(t)
+        if prox and prox["market"] == "TW":
+            alt_p, alt_f = on_dates(PRICE_ONLY[prox["proxy"]][0], dates), PRICE_ONLY[prox["proxy"]][1]
+        else:
+            alt_p, alt_f = None, {}
+        p, level, dv = [100.0], 100.0, []
+        for i in range(1, len(dates)):
+            if i > first:
+                level *= own_p[i] / own_p[i - 1]
+                f = PRICE_ONLY[t][1].get(dates[i])
+            elif alt_p is not None:
+                level *= alt_p[i] / alt_p[i - 1]
+                f = alt_f.get(dates[i])
+            else:
+                level *= px_spliced[t][i] / px_spliced[t][i - 1]
+                f = None
+            p.append(round(level, 3))
+            if f:
+                dv.append([i, round(f, 6)])
+        assets[t] = {"p": p, "d": dv}
+    daily = {
+        "dates": dates,
+        "assets": assets,
+        "listed": {t: next(d for d, v in zip(dates, px_actual[t]) if v is not None) for t in core},
+        "proxies": {t: p["proxy"] for t, p in cfg["proxies"].items()},
+        "params": {k: cfg[k] for k in ("cash_rate", "cash_rates", "tw_equity", "fee", "fee_discount", "tax_equity", "tax_bond", "band_abs", "band_rel", "bond_tickers", "schemes")},
+    }
+    daily_path = os.path.join(os.path.dirname(OUT), "daily.json")
+    with open(daily_path, "w", encoding="utf-8") as f:
+        json.dump(daily, f, ensure_ascii=False, separators=(",", ":"))
+    print("已寫入 %s（%d 個交易日，%d KB）" % (os.path.relpath(daily_path, ROOT), len(dates), os.path.getsize(daily_path) // 1024))
     for k in ("A", "B", "C", "R"):
         m = bt["series"][k]["m"]
         print("方案 %s：年化 %6.2f%%  波動 %5.2f%%  最大回撤 %7.2f%%  夏普 %.2f  調整 %d 次" % (k, m[0], m[1], m[3], m[2], m[6]))
