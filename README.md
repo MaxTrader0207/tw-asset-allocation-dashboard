@@ -21,6 +21,7 @@ frontend/
 tests/
   test_engine.js       回測引擎的檢查：前端與後端的結果一致、定期定額的計算、手機版與電腦版同一份引擎
   test_yield.py        殖利率算法的檢查
+  test_config.py       設定檔格式與維護提醒的檢查
   make_fixtures.py     產生假資料，沒有網路時用來測試後端流程
 .github/workflows/
   update.yml           排程更新資料：先跑檢查，通過才提交；失敗時開 Issue
@@ -54,7 +55,7 @@ tests/
 - **改方案權重或回測參數**：編輯 `config/backtest.json`，push 後會自動重跑後端。權重另外也寫在 `docs/index.html` 的 `ASSETS`（畫面顯示用）與 `DIVS`（配息試算用），三處要一起改。
 - **改前端**：編輯 `docs/index.html` 或 `frontend/` 裡的檔案後直接 push，`build.yml` 會自動重建 `docs/m/index.html` 並提交（之後記得 `git pull`）。想在本機先看手機版，執行 `python frontend/build_mobile.py`；`python frontend/build_mobile.py --check` 只檢查兩個版本有沒有同步。
 - **新增或修改重大事件**：編輯 `config/backtest.json` 的 `events`，每筆是 `name`、`from`、`to`（`YYYY-MM`，`to` 可寫 `latest` 表示到最新資料）與 `desc`。push 後後端會把清單寫進 `daily.json`，回測的按鈕、事件表與新手指引裡的事件名稱都會跟著更新，不用改程式。
-- **執行檢查**：`python tests/test_yield.py && node tests/test_engine.js`。兩個工作流程在提交前都會跑，沒過就不提交。
+- **執行檢查**：`python tests/test_yield.py && python tests/test_config.py && node tests/test_engine.js`。兩個工作流程在提交前都會跑，沒過就不提交。
 - **ETF 有分割**：把「分割日: 分割後參考價」加到 `config/backtest.json` 的 `splits`。後端遇到單日漲跌超過四成而沒有登記的情況會停止，不會寫入錯的資料。
 - **本機執行後端**：`pip install -r backend/requirements.txt && python backend/update_data.py`
 - **本機看前端**：`python -m http.server -d docs`，開 http://localhost:8000 。直接用檔案總管開 `docs/index.html` 也能看，但會顯示內建的數字而不是 `data.json`。
@@ -85,6 +86,21 @@ tests/
 - **掛牌前的替代資料**：ETF 掛牌前用同類資產接續（0056、SPY、SHY、SHV、IEF、TLT、GLD），並逐年扣除與台灣掛牌 ETF 的報酬差距，屬於模擬結果。美國 ETF 用前一個美股交易日的還原收盤價乘上當天台灣銀行美元即期匯率，配息已內含在價格裡。
 - **殖利率**：近 12 個月已經除息的配息合計除以最新收盤價，已公告但還沒除息的不算，所以在除息日前後會比 MoneyDJ 的數字低。開始配息未滿一年的 ETF 改用已配息的平均金額乘以每年配息次數（`data.json` 的 `yield_info.basis = annualized`，頁面標＊）。算法的檢查在 `tests/test_yield.py`。
 - **沒有算到的部分**：海外所得的基本稅額、各家券商不同的手續費折扣、ETF 折溢價。
+
+## 資料維護
+
+大部分資料每天自動更新；下面三項需要人工補登。該補的時候，資料更新流程會自動開一個「資料維護提醒」的 Issue 列出待辦（GitHub 會寄信），補完並 push 後自動關閉。補登前網頁會用替代的數字繼續運作。
+
+| 項目 | 檔案與欄位 | 多久一次 | 沒補的影響 |
+|---|---|---|---|
+| 台幣現金利率 | `config/backtest.json` 的 `cash_rates`，加一筆 `"年份": 利率`（臺灣銀行一年期定儲機動利率，%） | 每年一月 | 回測沿用前一年的利率 |
+| 年度含息報酬的參考值 | `config/backtest.json` 的 `reference_annual`，各 ETF 加上前一年的數字（MoneyDJ 年度績效） | 每年一月下旬 | 新年度的資料少一道比對，其餘防呆照常 |
+| ETF 的持股、費用與規模 | `config/etf.json` 的 `rows`，更新後把 `as_of` 改成整理的日期 | 建議每季；超過 `stale_days`（預設 100 天）會提醒 | 頁面顯示舊數字，表格下方有整理日期 |
+
+- `config/etf.json` 的格式有錯（缺欄位、日期寫錯）時，後端會停下來並指出哪一列，不會把壞資料寫進頁面。
+- 近 12 月殖利率由後端計算，`etf.json` 的 `yield` 只需要在不配息的標的填「不配息」。
+- 即將除息的標記（殖利率旁的 †）取自證交所的除權息預告表，只有上市 ETF；抓不到時略過，不影響其他資料。預告表沒有配息金額，所以無法提前算出含下一次配息的殖利率。
+- `docs/index.html` 裡還留著一份 ETF 表，只在讀不到資料（例如直接開啟檔案）時使用，不需要同步維護。
 
 ## 回測設定與網址
 

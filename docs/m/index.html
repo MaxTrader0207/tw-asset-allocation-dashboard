@@ -578,7 +578,8 @@ html.m body{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px));overflow
 
 <section class="card" id="sec-etf" data-exp>
   <h2>ETF 最新成分權重與費用率</h2>
-  <p class="official note">本表是 2026 年 12 月從資訊網站整理的數字，成分權重、費用率與配息<b class="red">以各家投信官網公告為主</b>。</p>
+  <p class="official note">本表的持股、費用與規模是 <span class="etf-asof">2026 年 12 月 7 日</span>從資訊網站整理的數字，成分權重、費用率與配息<b class="red">以各家投信官網公告為主</b>。</p>
+  <p class="note" id="etfSoon" hidden></p>
   <p class="sub">共 16 檔。市值型的台積電權重在 43% 到 60% 之間；高股息四檔的第一大產業都是金融。總管理費用最低的是美債與市值型，最高的是黃金與高股息。</p>
   <div class="tablewrap"><table id="etfTable"></table></div>
   <p class="note">資料取自 MoneyDJ 各 ETF 的基本資料與持股頁；規模最大的是 0050（約 2.4 兆元），最小的是 009814（約 17 億元）與 00697B（約 23 億元），009826 約 93 億元；持股日期多為 2026 年 12 月初，產業占比為 2026 年 10 月底。近 12 月殖利率是過去一年<b>已經除息</b>的配息合計除以最新收盤價；已公告但還沒除息的配息不算，所以在除息日前後會比 MoneyDJ 等網站的數字低（那些網站會把已公告的下一次配息算進去，並拿掉一年前的那一次）。標＊的 ETF 開始配息未滿一年，直接加總會低估，改用已配息的平均金額乘以每年配息次數換算。高股息與部分市值型 ETF 在 2026 年的配息含有資本利得與收益平準金，不代表未來每年都配得出這個水準。009814 成立未滿一年，頁面上的總管理費用 0.10% 不是完整年度數字，表中改列經理費；009826 同樣未滿一年，表中是經理費加保管費。00635U 的頁面沒有總管理費用，表中是經理費 1.00% 加保管費 0.15%，轉倉成本另計。債券 ETF 持有的是指數內的美國公債，不列個別持債。</p>
@@ -646,7 +647,7 @@ html.m body{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px));overflow
     <li>ETF 的配息可能來自收益平準金或本金，配息率不等於報酬率，過去的配息也不代表未來的配息。</li>
     <li>海外股票、美元債券與黃金沒有匯率避險，新台幣升值時會產生匯兌損失。</li>
     <li>債券 ETF 有利率風險與信用風險；期貨型的黃金 ETF 另有轉倉成本與追蹤誤差；ETF 的市價可能高於或低於淨值。</li>
-    <li>回測與近 12 月殖利率由後端程式定期重算；持股、費用與規模是 2026 年 12 月人工整理的數字，可能已經變動。</li>
+    <li>回測與近 12 月殖利率由後端程式定期重算；持股、費用與規模是 <span class="etf-asof">2026 年 12 月 7 日</span>人工整理的數字，可能已經變動。</li>
     <li>稅務規定可能修改，實際稅負依個人情況而定，請洽國稅局或會計師。</li>
     <li>投資人應自行判斷並自負盈虧。</li>
   </ul>
@@ -814,7 +815,7 @@ html.m body{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px));overflow
   <ul>
     <li>這是資訊整理與試算工具，不是個人化投資建議。稅務請以國稅局或會計師的說明為準。</li>
     <li>回測資料從 2008 年 1 月起，到最近一次更新的日期為止。各 ETF 掛牌前的期間是用同類資產模擬的，數字不能當作未來報酬的預期。</li>
-    <li>回測用的每日資料與近 12 月殖利率，會在每個交易日的隔天清晨自動更新，頁首的「資料更新日期」是最近一次更新的日期。ETF 的持股、費用與規模是 2026 年 12 月初人工整理的數字，不會自動更新。</li>
+    <li>回測用的每日資料與近 12 月殖利率，會在每個交易日的隔天清晨自動更新，頁首的「資料更新日期」是最近一次更新的日期。ETF 的持股、費用與規模是 <span class="etf-asof">2026 年 12 月 7 日</span>人工整理的數字，不會自動更新；整理日期會顯示在表格下方。殖利率旁標 † 的 ETF 即將除息，已公告的那一次配息要等除息後才會計入。</li>
     <li>回測假設裡的預設值（配息約一個月入帳、20 元低消、0.05% 價差、手續費六折）是常見情況的估計，各家券商與各檔 ETF 會有出入，可以自行調整。</li>
     <li>回測沒有算到的部分：海外所得的基本稅額、ETF 折溢價，以及實際下單時點與月底不同造成的差異。</li>
     <li>全球型的 009826 在 2026 年 8 月才掛牌，回測裡的海外股票仍以 00646 代表。</li>
@@ -1496,6 +1497,9 @@ return {start, render, flush, drawChart(){ drawChart(); drawDcaChart(); }, expor
 })();
 function renderBT(){ BTM.render(); }
 function drawBT(){ BTM.drawChart(); }
+/* ETF 表的資料來源是 config/etf.json（由後端寫進 data.json 的 etf），更新數字請改那個檔案；
+   這裡是讀不到資料（例如直接開啟檔案）時用的內建備份，欄位順序相同。 */
+let ETF_ASOF = '2026-12-07', EXSOON = {};
 const ETF = [
   // 類別, 標的, 適用方案, 總管理費用, 經理費, 規模(億), 近12月殖利率, 持股摘要, 前十大, 主要產業
   ['高股息','00713 元大台灣高息低波','AB','0.72%','0.45%','999.6','6.36%','台灣大 10.20%、統一 9.25%、第一金 6.80%、統一超 6.45%、遠傳 5.34%','56.5%','金融 29.4%、通信網路 15.8%、食品 10.8%、貿易百貨 7.1%'],
@@ -1519,8 +1523,13 @@ function renderETF(){
   let h = '<thead><tr><th>類別</th><th>標的</th><th>適用方案</th><th class="n">總管理費用</th><th class="n">近 12 月殖利率</th><th>前五大持股</th><th class="n">前十大合計</th><th>主要產業</th></tr></thead><tbody>';
   ETF.forEach(r => { const on = r[2].includes(cur);
     h += `<tr${on?'':' class="muted"'}><td>${r[0]}</td><td><b>${esc(r[1])}</b></td><td>` + r[2].split('').map(x => `<span class="tag ${x===cur?'hit':''}">${x}</span>`).join('') +
-      `</td><td class="n">${r[3]}</td><td class="n">${r[6]}</td><td>${esc(r[7])}</td><td class="n">${r[8]}</td><td>${esc(r[9])}</td></tr>`; });
+      `</td><td class="n">${r[3]}</td><td class="n">${r[6]}${EXSOON[r[1].split(' ')[0]] ? '†' : ''}</td><td>${esc(r[7])}</td><td class="n">${r[8]}</td><td>${esc(r[9])}</td></tr>`; });
   $('etfTable').innerHTML = h + '</tbody>';
+  const [y, m, d] = ETF_ASOF.split('-').map(Number), asof = `${y} 年 ${m} 月 ${d} 日`;
+  document.querySelectorAll('.etf-asof').forEach(el => { el.textContent = asof; });
+  const soon = ETF.map(r => r[1].split(' ')[0]).filter(k => EXSOON[k]).map(k => `${k}（${EXSOON[k].slice(5).replace('-', '/')}）`);
+  $('etfSoon').hidden = !soon.length;
+  if (soon.length) $('etfSoon').textContent = `標 † 的 ETF 即將除息：${soon.join('、')}。這一次已公告的配息要等除息後才會計入殖利率，所以目前的數字會比已經把它算進去的網站低。`;
 }
 const YLD = {'00713':6.36,'00878':11.74,'0056':10.54,'0050':1.76,'009826':0,'定存':1.5,'00719B':3.36,'00865B':0,'00697B':3.42,'00679B':4.22,'00635U':0};
 const FREQ = {'00713':'季配','00878':'季配','0056':'季配','0050':'半年配','009826':'不配息','定存':'利息（假設值）','00719B':'季配','00865B':'不配息','00697B':'季配','00679B':'季配','00635U':'不配息'};
@@ -1638,6 +1647,13 @@ function checkStale(u){
 }
 function applyData(d){
   if (!d) return false;
+  if (d.etf && Array.isArray(d.etf.rows) && d.etf.rows.length){      // 人工整理的 ETF 資料：以設定檔為準
+    const K = ['category','name','schemes','fee_total','fee_mgmt','aum_100m','yield','holdings','top10','sectors'];
+    const old = {}; ETF.forEach(r => { old[r[1].split(' ')[0]] = r[6]; });
+    ETF.length = 0; d.etf.rows.forEach(o => { const r = K.map(k => o[k] == null ? '' : String(o[k])); if (!r[6]) r[6] = old[r[1].split(' ')[0]] || '—'; ETF.push(r); });
+    if (/^\d{4}-\d{2}-\d{2}$/.test(d.etf.as_of || '')) ETF_ASOF = d.etf.as_of;
+  }
+  EXSOON = d.ex_soon && typeof d.ex_soon === 'object' ? d.ex_soon : {};
   if (d.yields){
     for (const k in d.yields){ const v = +d.yields[k]; if (!(v >= 0)) continue; if (k in YLD) YLD[k] = v;
       const row = ETF.find(r => r[1].split(' ')[0] === k), inf = (d.yield_info || {})[k];

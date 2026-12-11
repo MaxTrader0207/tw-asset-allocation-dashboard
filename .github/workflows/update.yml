@@ -39,7 +39,7 @@ jobs:
       - name: Install dependencies
         run: pip install -r backend/requirements.txt
       - name: Check calculations
-        run: python tests/test_yield.py
+        run: python tests/test_yield.py && python tests/test_config.py
       - name: Update data
         env:
           FINMIND_TOKEN: ${{ secrets.FINMIND_TOKEN }}
@@ -62,6 +62,23 @@ jobs:
             git pull --rebase origin "${GITHUB_REF_NAME}"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
+      # 需要人工補登的項目（新年度的利率與參考報酬、太久沒更新的 ETF 資料）：整理成一個 Issue。
+      # 內容有變才改寫、不重複留言；全部補完後自動關閉。
+      - name: Maintenance reminder
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="資料維護提醒"
+          items=$(jq -r '.maintenance[]? | "- [ ] " + .' docs/data/data.json)
+          num=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
+          if [ -z "$items" ]; then
+            if [ -n "$num" ]; then gh issue close "$num" --repo "$GITHUB_REPOSITORY" --comment "待補登的項目都處理完了。"; fi
+            exit 0
+          fi
+          body=$(printf '%s\n\n%s\n\n%s' "以下資料需要人工補登，網頁在補登前會用替代的數字繼續運作：" "$items" "補完並 push 後，下一次資料更新會重新檢查；全部完成時這個 Issue 會自動關閉。做法見 README 的「資料維護」。")
+          if [ -z "$num" ]; then gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+          elif [ "$(gh issue view "$num" --repo "$GITHUB_REPOSITORY" --json body --jq .body)" != "$body" ]; then gh issue edit "$num" --repo "$GITHUB_REPOSITORY" --body "$body"; fi
       # 更新失敗（抓不到資料、驗算沒過、推送失敗）時開一個 Issue，GitHub 會寄信通知；已經有未關閉的就只留言
       - name: Report failure
         if: failure()

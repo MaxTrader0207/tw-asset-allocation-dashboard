@@ -372,6 +372,59 @@ def trailing_yield(close, divs, end):
     return round(tot / close[last_d] * 100, 2), close[last_d], info
 
 
+def load_etf():
+    """人工整理的 ETF 資料（config/etf.json）。格式不對就停下來，避免把壞資料寫進頁面。"""
+    with open(os.path.join(ROOT, "config", "etf.json"), encoding="utf-8") as f:
+        e = json.load(f)
+    keys = ["category", "name", "schemes", "fee_total", "fee_mgmt", "aum_100m", "yield", "holdings", "top10", "sectors"]
+    if not re.match(r"^\d{4}-\d{2}-\d{2}$", e.get("as_of", "")):
+        raise RuntimeError("config/etf.json 的 as_of 要寫成 YYYY-MM-DD")
+    dt.date.fromisoformat(e["as_of"])
+    rows = e.get("rows") or []
+    if not rows:
+        raise RuntimeError("config/etf.json 沒有資料列")
+    for r in rows:
+        miss = [k for k in keys if not isinstance(r.get(k), str)]
+        if miss or not re.match(r"^[0-9A-Z]{4,6} \S", r["name"]) or not re.match(r"^[ABC]{1,3}$", r["schemes"]):
+            raise RuntimeError("config/etf.json 有一列格式不對：%s（缺少或不是文字的欄位：%s）" % (r.get("name"), "、".join(miss) or "無"))
+    return {"as_of": e["as_of"], "stale_days": int(e.get("stale_days", 100)), "rows": [{k: r[k] for k in keys} for r in rows]}
+
+
+def upcoming_ex(tickers):
+    """證交所的除權息預告表：回傳 {代號: 除息日}。只是頁面上的提示，抓不到就略過，不影響其他資料。"""
+    out = {}
+    try:
+        import requests
+        r = requests.get("https://openapi.twse.com.tw/v1/exchangeReport/TWT48U_ALL", timeout=20, headers={"Accept": "application/json"})
+        r.raise_for_status()
+        for x in r.json():
+            code, d = str(x.get("Code", "")).strip(), str(x.get("Date", "")).strip()
+            if code in tickers and "息" in str(x.get("Exdividend", "")) and re.match(r"^\d{7}$", d):
+                iso = "%04d-%s-%s" % (int(d[:3]) + 1911, d[3:5], d[5:7])
+                dt.date.fromisoformat(iso)
+                out[code] = min(iso, out.get(code, iso))
+    except Exception as e:                                # noqa: BLE001
+        print("除權息預告表沒有取得（%s），略過即將除息的標記" % e)
+    return out
+
+
+def maintenance(cfg, etf, data_end):
+    """需要人工補登的項目。回傳文字清單；工作流程會把它整理成一個「資料維護提醒」Issue。"""
+    todo, end = [], dt.date.fromisoformat(data_end)
+    yrs = sorted(cfg.get("cash_rates", {}))
+    if str(end.year) not in cfg.get("cash_rates", {}):
+        todo.append("`config/backtest.json` 的 `cash_rates` 還沒有 %d 年的臺灣銀行一年期定儲利率，回測暫時沿用 %s 年的 %s%%。" % (end.year, yrs[-1], cfg["cash_rates"][yrs[-1]]))
+    if end >= dt.date(end.year, 1, 20):                   # 一月下旬起，去年的全年報酬應該查得到了
+        last = str(end.year - 1)
+        miss = sorted(t for t, by in cfg["reference_annual"].items() if last not in by and str(end.year - 2) in by)
+        if miss:
+            todo.append("`config/backtest.json` 的 `reference_annual` 還沒有 %s 年的含息報酬（MoneyDJ 年度績效）：%s。沒補的話，%s 年的資料少一道比對。" % (last, "、".join(miss), last))
+    age = (end - dt.date.fromisoformat(etf["as_of"])).days
+    if age > etf["stale_days"]:
+        todo.append("`config/etf.json` 的持股、費用與規模是 %s 整理的，已經 %d 天沒有更新（提醒門檻 %d 天）。更新數字後記得改 `as_of`。" % (etf["as_of"], age, etf["stale_days"]))
+    return todo
+
+
 def check_events(events):
     """回測區塊的「重大事件」按鈕。from、to 是 YYYY-MM，to 可以寫 latest 表示到最新資料。"""
     ym = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
@@ -397,6 +450,7 @@ def main():
             prev = json.load(f)
     prev_series = (prev.get("bt") or {}).get("series") or {}
     warnings = []
+    load_etf()                                            # 設定檔格式有錯就先停，不必抓資料
 
     fetch_from = (dt.date.fromisoformat(cfg["start"]) - dt.timedelta(days=45)).isoformat()
     core = sorted({m for b in cfg["schemes"].values() for _, mem in b.values() for m in mem if m != "CASH"})
@@ -502,9 +556,14 @@ def main():
         if t in close:
             prices[t] = close[t][max(close[t])]
 
+    etf = load_etf()
+    shown = {r["name"].split(" ")[0] for r in etf["rows"]}
+    ex_soon = {} if os.environ.get("FINMIND_CACHE") else {t: d for t, d in upcoming_ex(shown).items() if d > bt["end"]}
+    todo = maintenance(cfg, etf, bt["end"])
     out = {"updated_at": dt.datetime.now(TPE).isoformat(timespec="seconds"), "data_end": bt["end"],
            "source": "FinMind 開放資料（台股股價與除息、美股還原價、台灣銀行美元即期匯率）",
            "errors": [], "warnings": warnings, "bt": bt, "yields": yields, "yield_info": yield_info, "prices": prices,
+           "ex_soon": ex_soon, "etf": {"as_of": etf["as_of"], "rows": etf["rows"]}, "maintenance": todo,
            "validation": {"rows": len(checks), "flagged": flagged}}
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as f:
@@ -512,6 +571,10 @@ def main():
     print("已寫入 %s（資料至 %s）" % (os.path.relpath(OUT, ROOT), bt["end"]))
     for w in warnings:
         print("提醒：" + w)
+    for w in todo:
+        print("待補登：" + w)
+    if ex_soon:
+        print("即將除息：" + "、".join("%s %s" % kv for kv in sorted(ex_soon.items())))
 
 
 if __name__ == "__main__":
