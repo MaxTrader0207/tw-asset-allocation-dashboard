@@ -1,0 +1,46 @@
+name: Build mobile page
+
+# 改了電腦版（docs/index.html）或手機版的附加檔（frontend/）之後，自動重建 docs/m/index.html，
+# 避免兩個版本不同步；重建前先跑回測引擎的檢查，沒過就不提交。
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/index.html"
+      - "frontend/**"
+      - "tests/test_engine.js"
+      - ".github/workflows/build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Rebuild mobile page
+        run: python frontend/build_mobile.py
+      - name: Check engine
+        run: node tests/test_engine.js
+      - name: Commit mobile page
+        run: |
+          if git diff --quiet -- docs/m; then
+            echo "手機版已經是最新的"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add docs/m
+            git commit -m "Rebuild mobile page"
+            git pull --rebase origin "${GITHUB_REF_NAME}"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi

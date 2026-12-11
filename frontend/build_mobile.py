@@ -2,6 +2,7 @@
 """由 docs/index.html（電腦版）加上 frontend/m.css、m.html、m.js 產生 docs/m/index.html（手機版）。
 修改電腦版或手機版樣式後執行：python frontend/build_mobile.py"""
 import os
+import sys
 import re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -37,6 +38,12 @@ def main():
     rep('<div id="tip" role="status"></div>', read(os.path.join(FE, "m.html")) + '<div id="tip" role="status"></div>')
     i = s.rindex("</script>")
     s = s[:i] + read(os.path.join(FE, "m.js")) + "\n" + s[i:]
+    if "--check" in sys.argv:          # 只檢查：docs/m/index.html 是否就是目前來源產生的結果
+        old = read(OUT) if os.path.exists(OUT) else ""
+        if old != s:
+            sys.exit("手機版與來源不同步：改過 docs/index.html 或 frontend/ 之後，請執行 python frontend/build_mobile.py")
+        print("手機版與來源一致")
+        return
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as f:
         f.write(s)

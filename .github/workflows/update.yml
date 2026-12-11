@@ -46,6 +46,9 @@ jobs:
           FORCE: ${{ github.event.inputs.force }}
         run: |
           if [ "$FORCE" = "true" ]; then python backend/update_data.py --force; else python backend/update_data.py; fi
+      # 新資料寫入前的最後一關：前端引擎用新資料算出的結果要與後端一致，否則不提交
+      - name: Check engine against new data
+        run: node tests/test_engine.js
       - name: Commit data
         run: |
           git add -N docs/data

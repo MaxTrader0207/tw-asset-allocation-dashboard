@@ -1,0 +1,44 @@
+/* 回測引擎的檢查：node tests/test_engine.js
+   直接取出 docs/index.html 裡的引擎程式，用 docs/data 的資料驗證：
+   1. 前端「理想化」的全期間結果，與後端寫在 data.json 的回測結果一致（前後端兩套引擎互相驗證）
+   2. 每月再投入設為 0 時結果不變、投入金額的加總正確、資金加權報酬的計算合理
+   3. 手機版用的是同一份引擎；重大事件的格式正確 */
+const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
+const read = f => fs.readFileSync(path.join(root, f), 'utf8');
+const engineOf = html => { const i = html.indexOf('const NHI_RATE'), j = html.indexOf('let M = null', i); if (i < 0 || j < 0) throw new Error('找不到回測引擎'); return html.slice(i, j); };
+const src = engineOf(read('docs/index.html'));
+const {simulate, metrics, IDEAL, REAL} = new Function(src + '\nreturn {simulate, metrics, IDEAL, REAL};')();
+const D = JSON.parse(read('docs/data/daily.json')), J = JSON.parse(read('docs/data/data.json')), N = D.dates.length - 1;
+let fail = 0;
+const ok = (cond, msg) => { if (cond) console.log('通過 ' + msg); else { fail++; console.log('失敗 ' + msg); } };
+const run = (k, i0, i1, O) => { const r = simulate(D, k, i0, i1, k === 'R' ? 'none' : 'rule', O); return {r, m: metrics(D, r, i0, i1)}; };
+
+// 1. 前後端一致（後端：年化、波動、夏普、回撤、回到前高、累積、再平衡次數、成本）
+if (J.data_end === D.dates[N]) for (const k of ['A','B','C','R']){
+  const b = J.bt.series[k].m, f = run(k, 0, N, IDEAL).m;
+  const d = [Math.abs(f.cagr*100 - b[0]), Math.abs(f.vol*100 - b[1]), Math.abs(f.mdd*100 - b[3]), Math.abs(f.total*100 - b[5]) / 10];
+  ok(Math.max(...d) <= 0.02 && f.n === b[6], `方案 ${k}：前端 ${ (f.cagr*100).toFixed(2) }% / ${ (f.mdd*100).toFixed(2) }% / ${f.n} 次，後端 ${b[0]}% / ${b[3]}% / ${b[6]} 次`);
+} else ok(false, `data.json（${J.data_end}）與 daily.json（${D.dates[N]}）的資料日期不同`);
+
+// 2. 每月再投入
+for (const k of ['A','B','C','R']){
+  const base = run(k, 0, N, REAL), zero = run(k, 0, N, {...REAL, monthly: 0}), tiny = run(k, 0, N, {...REAL, monthly: 1e-6}), dca = run(k, 0, N, {...REAL, monthly: 10000});
+  ok(base.m.cagr === zero.m.cagr && zero.m.dca === null, `方案 ${k}：每月 0 元與不設定相同`);
+  ok(Math.abs(tiny.m.cagr - base.m.cagr) < 1e-6 && Math.abs(tiny.m.dca.irr - base.m.cagr) < 1e-4, `方案 ${k}：每月投入趨近 0 時，時間加權與資金加權都等於單筆的年化報酬`);
+  const times = dca.r.flows.length, inv = REAL.amount + 10000 * times;
+  ok(Math.abs(dca.m.dca.inv - inv) < 1 && dca.r.V.every(v => v > 0) && dca.r.eq.every(v => v > 0 && isFinite(v)), `方案 ${k}：${times} 次投入、累計 ${inv} 元，淨值都是正數`);
+  ok(Math.abs(dca.m.cagr - base.m.cagr) < 0.01 && dca.m.dca.end > inv, `方案 ${k}：定期定額的時間加權年化 ${(dca.m.cagr*100).toFixed(2)}% 與單筆 ${(base.m.cagr*100).toFixed(2)}% 相近`);
+}
+// 短區間與各種假設不應出現非數值
+for (const O of [REAL, IDEAL, {...REAL, amount: 1e4, monthly: 1000}, {...REAL, div: 'cash', tax: 0.28, monthly: 5000}])
+  for (const [i0, i1] of [[N - 70, N], [Math.floor(N / 2), Math.floor(N / 2) + 400]]){
+    const x = run('B', i0, i1, O).m; ok([x.total, x.vol, x.mdd, x.cost].every(isFinite), `區間 ${D.dates[i0]}～${D.dates[i1]} 的結果都是數字`);
+  }
+
+// 3. 手機版引擎與重大事件
+ok(engineOf(read('docs/m/index.html')) === src, '手機版與電腦版的回測引擎相同');
+const ym = /^\d{4}-(0[1-9]|1[0-2])$/;
+ok(Array.isArray(D.events) && D.events.length > 0 && D.events.every(e => e.name && ym.test(e.from) && (e.to === 'latest' || (ym.test(e.to) && e.to >= e.from))), `重大事件 ${ (D.events || []).length } 筆，格式正確`);
+
+if (fail){ console.log(`\n${fail} 項失敗`); process.exit(1); }
+console.log('\n全部通過');

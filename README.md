@@ -14,13 +14,17 @@ backend/
   update_data.py       抓 FinMind 資料、重算回測與殖利率、寫入 docs/data/data.json
   requirements.txt
 config/
-  backtest.json        方案權重、交易成本、再平衡門檻、替代資料、下跌期間、檢核門檻
+  backtest.json        方案權重、交易成本、再平衡門檻、替代資料、下跌期間、重大事件按鈕、檢核門檻
 frontend/
   build_mobile.py      由電腦版加上 m.css、m.html、m.js 產生手機版
   m.css  m.html  m.js  手機版專用的樣式、元件與程式
 tests/
+  test_engine.js       回測引擎的檢查：前端與後端的結果一致、定期定額的計算、手機版與電腦版同一份引擎
+  test_yield.py        殖利率算法的檢查
   make_fixtures.py     產生假資料，沒有網路時用來測試後端流程
-.github/workflows/update.yml   排程與自動提交
+.github/workflows/
+  update.yml           排程更新資料：先跑檢查，通過才提交；失敗時開 Issue
+  build.yml            前端有變動時自動重建手機版並提交
 ```
 
 ## 資料怎麼更新
@@ -48,7 +52,9 @@ tests/
 ## 維護
 
 - **改方案權重或回測參數**：編輯 `config/backtest.json`，push 後會自動重跑後端。權重另外也寫在 `docs/index.html` 的 `ASSETS`（畫面顯示用）與 `DIVS`（配息試算用），三處要一起改。
-- **改前端**：編輯 `docs/index.html`，再執行 `python frontend/build_mobile.py` 產生手機版，兩個檔案一起提交。
+- **改前端**：編輯 `docs/index.html` 或 `frontend/` 裡的檔案後直接 push，`build.yml` 會自動重建 `docs/m/index.html` 並提交（之後記得 `git pull`）。想在本機先看手機版，執行 `python frontend/build_mobile.py`；`python frontend/build_mobile.py --check` 只檢查兩個版本有沒有同步。
+- **新增或修改重大事件**：編輯 `config/backtest.json` 的 `events`，每筆是 `name`、`from`、`to`（`YYYY-MM`，`to` 可寫 `latest` 表示到最新資料）與 `desc`。push 後後端會把清單寫進 `daily.json`，回測的按鈕、事件表與新手指引裡的事件名稱都會跟著更新，不用改程式。
+- **執行檢查**：`python tests/test_yield.py && node tests/test_engine.js`。兩個工作流程在提交前都會跑，沒過就不提交。
 - **ETF 有分割**：把「分割日: 分割後參考價」加到 `config/backtest.json` 的 `splits`。後端遇到單日漲跌超過四成而沒有登記的情況會停止，不會寫入錯的資料。
 - **本機執行後端**：`pip install -r backend/requirements.txt && python backend/update_data.py`
 - **本機看前端**：`python -m http.server -d docs`，開 http://localhost:8000 。直接用檔案總管開 `docs/index.html` 也能看，但會顯示內建的數字而不是 `data.json`。
@@ -67,7 +73,7 @@ tests/
 
 回測在瀏覽器裡即時計算：前端讀 `docs/data/daily.json`，依使用者選的起訖年月、方案與回測假設重跑，不需要後端重算。
 
-- **區間**：可選起訖年月、常用區間或重大事件（清單在 `docs/index.html` 的 `EVENTS`）。起始月從前一個月最後一個交易日的收盤價起算。
+- **區間**：可選起訖年月、常用區間或重大事件（清單在 `config/backtest.json` 的 `events`）。起始月從前一個月最後一個交易日的收盤價起算。
 - **每月再投入（定期定額）**：預設 0。填入金額後，期初投入頁面最上方的金額，之後每個月最後一個交易日收盤再投入，優先補低於目標權重的資產；手續費低消以 1 元計，不到 100 元的零碎單併到其他標的。走勢圖與績效指標改用扣除新資金後的時間加權報酬，另外列出累計投入、期末資產與資金加權年化報酬。
 - **再平衡**：每年 6 月底與 12 月底檢視，超出門檻才調回目標權重。手續費 0.1425% 打六折，股票型與黃金 ETF 賣出課 0.1% 證交稅，債券 ETF 免稅。
 - **回測假設**（預設「貼近實際」，定義在 `docs/index.html` 的 `REAL` 與 `IDEAL`）：

@@ -13,6 +13,7 @@
     FINMIND_TOKEN   選填。FinMind 的 API token，可提高每小時的請求上限。
 """
 import argparse
+import re
 import datetime as dt
 import json
 import math
@@ -371,6 +372,18 @@ def trailing_yield(close, divs, end):
     return round(tot / close[last_d] * 100, 2), close[last_d], info
 
 
+def check_events(events):
+    """回測區塊的「重大事件」按鈕。from、to 是 YYYY-MM，to 可以寫 latest 表示到最新資料。"""
+    ym = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
+    out = []
+    for e in events:
+        name, f, t = e.get("name"), e.get("from"), e.get("to")
+        if not name or not ym.match(f or "") or not (t == "latest" or ym.match(t or "")) or (t != "latest" and t < f):
+            raise RuntimeError("config 的 events 有一筆格式不對：%s" % json.dumps(e, ensure_ascii=False))
+        out.append({"name": name, "from": f, "to": t, "desc": e.get("desc", "")})
+    return out
+
+
 # ------------------------------------------------------------------ 主流程
 def main():
     ap = argparse.ArgumentParser()
@@ -457,6 +470,7 @@ def main():
         assets[t] = {"p": p, "d": dv}
     daily = {
         "dates": dates,
+        "events": check_events(cfg.get("events", [])),
         "assets": assets,
         "listed": {t: next(d for d, v in zip(dates, px_actual[t]) if v is not None) for t in core},
         "proxies": {t: p["proxy"] for t, p in cfg["proxies"].items()},

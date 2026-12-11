@@ -387,9 +387,9 @@ table.btt tr.tot td{font-weight:650;border-top:2px solid var(--axis)}
       <p class="bt-small" id="bt_yrNote"></p>
     </div>
     <div>
-      <h3 class="bt-h3">重大事件期間的最大跌幅</h3>
+      <div id="btEvBox"><h3 class="bt-h3">重大事件期間的最大跌幅</h3>
       <div class="tablewrap"><table id="btEv" class="btt"></table></div>
-      <p class="bt-small">各事件期間單獨回測，用目前的回測假設計算，不受上方選擇的起訖區間影響。</p>
+      <p class="bt-small">各事件期間單獨回測，用目前的回測假設計算，不受上方選擇的起訖區間影響。</p></div>
       <h3 class="bt-h3" id="btRebTitle">三種再平衡方式比較</h3>
       <div class="tablewrap"><table id="btReb" class="btt"></table></div>
     </div>
@@ -520,7 +520,7 @@ table.btt tr.tot td{font-weight:650;border-top:2px solid var(--axis)}
     <tr><td>起訖年月選單</td><td>分別選起始與結束的年、月。起始月從前一個月最後一個交易日的收盤價起算，結束月算到當月最後一個交易日</td></tr>
     <tr><td>時間軸拉桿</td><td>拖動兩端的圓鈕改變起訖，適合快速瀏覽</td></tr>
     <tr><td>常用區間</td><td>全部期間、近 10 年、近 5 年、近 3 年、近 1 年、2020 年起</td></tr>
-    <tr><td>重大事件</td><td>金融海嘯、歐債與美債降評、中國股災、貿易戰、新冠疫情、升息年、日圓套利平倉、對等關稅、AI 估值修正。點選後按鈕下方會顯示這段期間發生了什麼事；選完還可以再用選單或拉桿微調</td></tr>
+    <tr><td>重大事件</td><td><span id="gEvList">金融海嘯、升息年等近年的重大事件</span>。點選後按鈕下方會顯示這段期間發生了什麼事；選完還可以再用選單或拉桿微調</td></tr>
   </tbody></table>
   <p>區間最短 3 個月，選得太短時另一端會自動調整並顯示提示。不滿一年時不顯示年化報酬與夏普值，只看累積報酬。</p>
   <p><b>2. 每月再投入（定期定額）</b></p>
@@ -546,7 +546,7 @@ table.btt tr.tot td{font-weight:650;border-top:2px solid var(--axis)}
     <tr><td>定期定額結果</td><td>有每月再投入時才出現</td><td>走勢圖的點線是累計投入的本金，實線高於點線的部分就是獲利；下方表格列出四個組合的累計投入、期末資產、累積損益與資金加權年化報酬</td></tr>
     <tr><td>區間內的績效比較</td><td>三個方案與 0050 並列</td><td>除了報酬與回撤，還有回撤期間（高點到低點的日期）、回到前高花了幾個月、再平衡次數、交易成本、領到的配息與配息的稅費；後四項都是占期初資產的比例（有每月再投入時是占累計投入金額）</td></tr>
     <tr><td>各年度報酬</td><td>只列區間內的年度</td><td>負數以紅字標示；頭尾不滿一年時會標出月份或日期</td></tr>
-    <tr><td>重大事件期間的最大跌幅</td><td>九個事件各自單獨回測</td><td>不受你選的區間影響，但會套用目前的回測假設</td></tr>
+    <tr><td>重大事件期間的最大跌幅</td><td><span id="gEvN">各個</span>事件各自單獨回測</td><td>不受你選的區間影響，但會套用目前的回測假設</td></tr>
     <tr><td>三種再平衡方式比較</td><td>半年檢視超出門檻才調整、每年固定調整、買進後不調整</td><td>同一區間、同一方案，看調整頻率對報酬、回撤與成本的影響</td></tr>
   </tbody></table>
   <p>區塊最下方的說明會依你選的區間與方案，列出哪幾檔 ETF 在掛牌前是用同類資產接續的；有列出代表那段期間是模擬結果。</p>
@@ -906,6 +906,8 @@ function setup(D){
   M = D; N = M.dates.length - 1; Y0 = +M.dates[0].slice(0,4); LASTY = +M.dates[N].slice(0,4); LASTM = +M.dates[N].slice(5,7);
   ME = []; for (let i = 0; i <= N; i++) if (i === N || M.dates[i+1].slice(0,7) !== M.dates[i].slice(0,7)) ME.push(i);   // 每個月最後一個交易日的索引
   NM = ME.length;
+  const ymOf = (t, end) => t === 'latest' ? [LASTY, LASTM] : /^\d{4}-\d{2}$/.test(t || '') ? [+t.slice(0,4), +t.slice(5,7)] : null;
+  EVENTS = (Array.isArray(D.events) ? D.events : []).map(e => ({name: e.name, desc: e.desc || '', from: ymOf(e.from), to: ymOf(e.to)})).filter(e => e.name && e.from && e.to);
 }
 const S0 = k => k === 0 ? 0 : ME[k-1];          // 第 k 個月的起點：前一個月最後一個交易日收盤（第 0 個月是回測起始日）
 const MIN = 3;                                  // 區間至少 3 個月
@@ -914,18 +916,8 @@ let MON = 0;                                    // 每月再投入的金額（�
 const opt = () => ({...OPT, amount: amt(), monthly: MON});      // 投入金額取自頁面最上方的欄位
 const wan = v => { const x = Math.abs(v), sg = v < 0 ? '−' : ''; return x >= 1e8 ? sg + (x / 1e8).toFixed(2) + ' 億元' : sg + (x / 1e4).toLocaleString('zh-TW', {minimumFractionDigits: x < 1e6 ? 1 : 0, maximumFractionDigits: x < 1e6 ? 1 : 0}) + ' 萬元'; };
 const narrow = () => innerWidth < 600, HEAD = k => narrow() ? (k === 'R' ? '0050' : k) : NAMES[k];
-// 重大事件：起訖月份以「事件前的高點月份到大致落底或反彈的月份」為準，可再用上方選單微調
-const EVENTS = [
-  {name:'2008 金融海嘯', from:[2008,1], to:[2009,12], desc:'雷曼兄弟倒閉引發全球金融危機，台股從 2008 年 5 月高點跌到 11 月，2009 年大幅反彈。區間含下跌與回升兩段。'},
-  {name:'2011 歐債與美債降評', from:[2011,5], to:[2011,12], desc:'歐洲主權債務危機擴大，8 月美國主權評等遭調降，全球股市同步下跌。'},
-  {name:'2015 中國股災', from:[2015,5], to:[2016,2], desc:'中國股市崩跌、8 月人民幣貶值，加上美國準備升息，台股一路修正到 2016 年初。'},
-  {name:'2018 貿易戰', from:[2018,10], to:[2018,12], desc:'美中貿易戰加上聯準會持續升息，第四季全球股市急跌。'},
-  {name:'2020 新冠疫情', from:[2020,1], to:[2020,6], desc:'疫情擴散引發 3 月全球股災，各國央行大舉寬鬆後快速反彈。區間含急跌與回升。'},
-  {name:'2022 升息年', from:[2022,1], to:[2022,12], desc:'通膨升溫，聯準會一年內大幅升息，股票與債券同步下跌，是股債配置少見的雙殺年。'},
-  {name:'2024 日圓套利平倉', from:[2024,7], to:[2024,9], desc:'日本央行升息引發日圓套利交易平倉，8 月 5 日台股單日重挫 8% 以上，隨後幾週收復大半。'},
-  {name:'2025 對等關稅', from:[2025,2], to:[2025,6], desc:'美國 4 月初宣布對等關稅，台股清明連假後單日重挫近一成，暫緩實施後逐步回升。'},
-  {name:'2026 AI 估值修正', from:[2026,10], to:[2026,12], desc:'市場對 AI 估值與資本支出的疑慮升高，外資連續大幅賣超，11 月台股多次出現史上前幾大的單日跌點。區間到最新資料為止。'}
-];
+// 重大事件：清單在 config/backtest.json 的 events，由後端寫進 daily.json；新增事件只要改設定檔
+let EVENTS = [];
 let a = 0, b = 0, OPT = {...REAL};               // a：起始月序號，b：結束月序號（含）
 const ym = k => [Y0 + Math.floor(k/12), k%12 + 1];
 const lab = k => { const [y,m] = ym(k); return `${y} 年 ${m} 月`; };
@@ -943,6 +935,7 @@ function fillSelects(){
   $('bt_presets').innerHTML = P.map(p => `<button data-a="${Math.max(0,p[1])}" data-b="${p[2]}">${p[0]}</button>`).join('');
   const k = (y,m) => (y - Y0) * 12 + m - 1;
   EVENTS.forEach(e => { e.a = k(e.from[0], e.from[1]); e.b = Math.min(NM-1, k(e.to[0], e.to[1])); });
+  $('bt_events').parentNode.hidden = !EVENTS.length;
   $('bt_events').innerHTML = EVENTS.filter(e => e.a <= NM - MIN).map((e,i) => `<button data-a="${e.a}" data-b="${e.b}" data-e="${i}">${e.name}</button>`).join('');
 }
 function setRange(na, nb, moved){
@@ -1153,7 +1146,7 @@ function drawExtra(i0, i1, short){
   let h = '<thead><tr><th>事件</th>' + KEYS.map(k => `<th class="${k===cur?'sel':''}">${HEAD(k)}</th>`).join('') + '</tr></thead><tbody>';
   evs.forEach(e => { const s0 = S0(e.a), s1 = ME[e.b];
     h += `<tr><td>${e.name}</td>` + KEYS.map(k => { const m = metrics(M, simulate(M, k, s0, s1, k === 'R' ? 'none' : 'rule', O), s0, s1); return `<td class="${k===cur?'sel':''}${k==='R'?' ref':''}${cls(m.mdd)}">${pct(m.mdd,1)}</td>`; }).join('') + '</tr>'; });
-  $('btEv').innerHTML = h + '</tbody>';
+  $('btEv').innerHTML = h + '</tbody>'; $('btEvBox').hidden = !evs.length;
   const modes = [['rule','半年檢視、超出門檻才調整'],['annual','每年 12 月底固定調整'],['none','買進後不調整']];
   h = `<thead><tr><th>方式</th><th>${short ? '累積報酬' : '年化報酬'}</th><th>最大回撤</th><th>調整次數</th><th>交易成本</th></tr></thead><tbody>`;
   modes.forEach(([md, name], q) => { const m = metrics(M, simulate(M, cur, i0, i1, md, O), i0, i1), v = short ? m.total : m.cagr;
@@ -1178,6 +1171,8 @@ function start(D){
   $('btLoad').hidden = true; $('btBody').hidden = false;
   const set = (id, t) => { const el = $(id); if (el) el.textContent = t; };
   set('mBt', `${Y0} 年 ${+M.dates[0].slice(5,7)} 月至 ${zhDate(M.dates[N])}`);
+  const evs = EVENTS.filter(e => e.a <= NM - MIN);
+  if (evs.length){ set('gEvList', evs.map(e => e.name.replace(/^\d{4} /, '')).join('、')); set('gEvN', evs.length + ' 個'); }
   syncOpts(); render();
 }
 const setOpt = ch => { OPT = {...OPT, ...ch}; syncOpts(); render(); };
