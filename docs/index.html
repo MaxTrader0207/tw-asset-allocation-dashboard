@@ -916,7 +916,8 @@ let MON = 0;                                    // 每月再投入的金額（�
 const opt = () => ({...OPT, amount: amt(), monthly: MON});      // 投入金額取自頁面最上方的欄位
 const wan = v => { const x = Math.abs(v), sg = v < 0 ? '−' : ''; return x >= 1e8 ? sg + (x / 1e8).toFixed(2) + ' 億元' : sg + (x / 1e4).toLocaleString('zh-TW', {minimumFractionDigits: x < 1e6 ? 1 : 0, maximumFractionDigits: x < 1e6 ? 1 : 0}) + ' 萬元'; };
 const narrow = () => innerWidth < 600, HEAD = k => narrow() ? (k === 'R' ? '0050' : k) : NAMES[k];
-// 重大事件：清單在 config/backtest.json 的 events，由後端寫進 daily.json；新增事件只要改設定檔
+// 重大事件：清單在 config/backtest.json 的 events，由後端寫進 daily.json；新增事件只要改設定檔。
+// from、to 是 [年, 月]；資料裡沒有 events 時，事件按鈕與事件表會隱藏
 let EVENTS = [];
 let a = 0, b = 0, OPT = {...REAL};               // a：起始月序號，b：結束月序號（含）
 const ym = k => [Y0 + Math.floor(k/12), k%12 + 1];
