@@ -145,3 +145,9 @@ html.m body{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px));overflow
   .m #divTable td:nth-child(3){padding-left:0}
   .m #divTable input{width:64px}
 }
+
+.m .only-d{display:none !important}
+.m span.only-m{display:inline !important}
+.m li.only-m{display:list-item !important}
+.m p.only-m{display:block !important}
+.m tr.only-m{display:table-row !important}

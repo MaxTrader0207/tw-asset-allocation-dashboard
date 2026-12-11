@@ -151,6 +151,9 @@ input[type=color]{width:28px;height:24px;padding:0;border:1px solid var(--border
 .modal h2{font-size:calc(20px*var(--fs,1));margin:0}
 .guide h3{font-size:calc(16px*var(--fs,1));margin:22px 0 6px;font-weight:650}
 .guide p{margin:6px 0;max-width:76ch}
+.only-m{display:none !important}
+.guide code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;background:var(--wash);padding:1px 5px;border-radius:4px}
+.guide ol{padding-left:22px;margin:6px 0}
 .guide table{font-size:calc(13px*var(--fs,1));margin-top:6px}
 .guide-nav{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}
 .guide-start{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0 4px;padding:12px 14px;background:var(--accent-wash);border-radius:10px}
@@ -395,6 +398,12 @@ html.m body{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px));overflow
   .m #divTable input{width:64px}
 }
 
+.m .only-d{display:none !important}
+.m span.only-m{display:inline !important}
+.m li.only-m{display:list-item !important}
+.m p.only-m{display:block !important}
+.m tr.only-m{display:table-row !important}
+
 </style>
 </head>
 <body>
@@ -634,79 +643,138 @@ html.m body{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px));overflow
 <div id="btTip" role="status"></div>
 <div class="modal" id="guide" role="dialog" aria-modal="true" aria-labelledby="guideTitle"><div class="box guide">
   <div class="head"><h2 id="guideTitle">使用指引</h2><button type="button" class="btn" id="guideClose">關閉</button></div>
-  <p class="muted">這個網頁把台股投資人的三種資產配置方案、回測結果與標的資料放在同一頁。照下面的順序操作，大約五分鐘可以看完重點。</p>
-  <div class="guide-start"><button type="button" class="btn primary" id="btnTour">開始逐步導覽</button><span>導覽會依序標出 10 個位置，並說明每一塊怎麼用。隨時可以按 Esc 離開。</span></div>
+  <p class="muted">這個網頁把台股投資人的三種資產配置方案、可自選區間的回測與標的資料放在同一頁。照下面的順序操作，大約五分鐘可以看完重點。</p>
+  <div class="guide-start"><button type="button" class="btn primary" id="btnTour">開始逐步導覽</button><span>導覽會依序標出每個重點位置，並說明每一塊怎麼用。<span class="only-d">隨時可以按 Esc 離開。</span><span class="only-m">隨時可以按「結束」離開。</span></span></div>
   <div class="guide-nav" id="guideNav"></div>
 
-  <h3 id="g-quick">一、三步驟快速開始</h3>
+  <h3 id="g-quick">一、四步驟快速開始</h3>
   <ol>
-    <li><b>選方案。</b>在「檢視方案」點選 A 偏保守、B 平衡或 C 偏成長。全頁的表格、指標與走勢圖都會切換到該方案，並用淡藍底標示。</li>
-    <li><b>填金額。</b>在「投入金額」輸入你打算配置的新台幣金額，可輸入 1 萬到 10 億元。配置明細會換算每一類資產要買多少錢，配息試算也會跟著更新。</li>
-    <li><b>由上往下讀。</b>先看關鍵指標與三方案配置比較，再看回測了解風險，最後到標的對照與 ETF 成分權重挑實際要買的標的。</li>
+    <li><b>選方案。</b><span class="only-d">在「檢視方案」</span><span class="only-m">在畫面上方的方案列</span>點選 A 偏保守、B 平衡或 C 偏成長。全頁的表格、指標、回測與配息試算都會切換到該方案，並用淡藍底標示。</li>
+    <li><b>填金額。</b>在「投入金額」輸入你打算配置的新台幣金額，可輸入 1 萬到 10 億元，輸入時會自動加上千分位。配置明細、配息試算與回測都會跟著更新。</li>
+    <li><b>看回測。</b>先用預設的全部期間看最大回撤能不能接受；再點「重大事件」的按鈕，看這個方案在金融海嘯、升息年這類時期跌了多少。</li>
+    <li><b>挑標的。</b>到標的對照與 ETF 成分權重挑實際要買的標的，再用配息試算估每年大約領多少。</li>
   </ol>
   <p>不確定選哪個方案時，先看「適用對象」：5 年內可能動用的錢對應方案 A，5 到 10 年對應方案 B，10 年以上對應方案 C。</p>
 
   <h3 id="g-ctl">二、三個輸入欄位</h3>
   <table><thead><tr><th>欄位</th><th>作用</th><th>會影響哪些區塊</th></tr></thead><tbody>
-    <tr><td><b>檢視方案</b></td><td>切換目前檢視的方案</td><td>全頁，包含配息試算</td></tr>
-    <tr><td><b>投入金額</b></td><td>把權重換算成金額。可輸入 1 萬到 10 億元的整數</td><td>配置明細、配息試算、配置比較圖的提示框</td></tr>
-    <tr><td><b>市值型 ETF 的台積電權重</b></td><td>估算整體資產裡台積電占多少。可輸入 10% 到 80%</td><td>關鍵指標的「台積電估計占比」。預設 59.6% 是 0050 在 2026 年 12 月 7 日的數字，之後可以自己更新</td></tr>
+    <tr><td>檢視方案</td><td>切換目前檢視的方案</td><td>全頁，包含回測與配息試算</td></tr>
+    <tr><td>投入金額</td><td>把權重換算成金額。可輸入 1 萬到 10 億元的整數<span class="only-d">；鍵盤上、下方向鍵每次加減 1 萬元</span></td><td>配置明細、配息試算、配置比較圖的提示框，以及回測（影響最低手續費的比重，和配息是否達到補充保費門檻）</td></tr>
+    <tr><td>市值型 ETF 的台積電權重</td><td>估算整體資產裡台積電占多少。可輸入 10% 到 80%</td><td>關鍵指標的「台積電估計占比」。預設 59.6% 是 0050 在 2026 年 12 月 7 日的數字，之後可以自己更新</td></tr>
   </tbody></table>
   <p>兩個數字欄位都不接受負數與 0。輸入超出範圍或清空時，欄位下方會出現紅字說明，計算暫時改用上限、下限或預設值；離開欄位後，數字會自動改回範圍內。</p>
 
-  <h3 id="g-sec">三、每個區塊怎麼讀</h3>
+  <h3 id="g-bt">三、回測怎麼操作</h3>
+  <p>回測會依你選的方案、區間與假設，在瀏覽器裡用每日收盤資料即時重算。改任何一項，下方的數字、走勢圖與表格都會立刻更新。</p>
+  <p><b>1. 選區間</b>（三種方式互相連動）</p>
+  <table><thead><tr><th>方式</th><th>怎麼用</th></tr></thead><tbody>
+    <tr><td>起訖年月選單</td><td>分別選起始與結束的年、月。起始月從前一個月最後一個交易日的收盤價起算，結束月算到當月最後一個交易日</td></tr>
+    <tr><td>時間軸拉桿</td><td>拖動兩端的圓鈕改變起訖，適合快速瀏覽</td></tr>
+    <tr><td>常用區間</td><td>全部期間、近 10 年、近 5 年、近 3 年、近 1 年、2020 年起</td></tr>
+    <tr><td>重大事件</td><td>金融海嘯、歐債與美債降評、中國股災、貿易戰、新冠疫情、升息年、日圓套利平倉、對等關稅、AI 估值修正。點選後按鈕下方會顯示這段期間發生了什麼事；選完還可以再用選單或拉桿微調</td></tr>
+  </tbody></table>
+  <p>區間最短 3 個月，選得太短時另一端會自動調整並顯示提示。不滿一年時不顯示年化報酬與夏普值，只看累積報酬。</p>
+  <p><b>2. 回測假設</b>（點「回測假設」展開）</p>
+  <p>標題列有兩個一鍵模式。「貼近實際」是預設值；「理想化」是配息在除息當天全數再投入、不計稅費與低消、現金固定年息 1.5%，也就是一般回測工具常見的算法。改動任何一項後會顯示「自訂假設」。</p>
+  <table><thead><tr><th>項目</th><th>說明</th><th>貼近實際的預設</th></tr></thead><tbody>
+    <tr><td>配息怎麼處理</td><td>入帳後買回同一檔、留在台幣現金等再平衡才動用，或除息當天立即再投入</td><td>入帳後買回同一檔</td></tr>
+    <tr><td>配息入帳要等多久</td><td>從除息到現金入帳的等待時間，這段期間錢不在市場裡</td><td>約一個月</td></tr>
+    <tr><td>每筆最低手續費</td><td>每次下單的低消，依投入金額換算比重；金額越小影響越大</td><td>20 元</td></tr>
+    <tr><td>買賣價差（滑價）</td><td>實際成交價與收盤價的差距</td><td>每次買賣 0.05%</td></tr>
+    <tr><td>股利所得的實際稅負</td><td>依你的所得稅級距選擇；只算台股 ETF 的配息</td><td>0%</td></tr>
+    <tr><td>配息裡屬於股利所得的比例</td><td>配息有一部分是資本利得與收益平準金，不課稅也不扣補充保費</td><td>100%（保守估計）</td></tr>
+    <tr><td>台幣現金的利率</td><td>歷年臺灣銀行一年期定儲利率，或固定年息 1.5%</td><td>歷年利率</td></tr>
+    <tr><td>二代健保補充保費</td><td>單次領到的股利所得達 2 萬元時扣 2.11%，依投入金額判斷</td><td>計入</td></tr>
+  </tbody></table>
+  <p>展開後下方的「各項假設的影響」表，會從理想化開始逐項加入，列出每一項讓報酬少了多少個百分點，可以看出哪個假設影響最大。</p>
+  <p><b>3. 看結果</b></p>
+  <table><thead><tr><th>位置</th><th>內容</th><th>閱讀重點</th></tr></thead><tbody>
+    <tr><td>四張指標卡</td><td>累積報酬、年化報酬、最大回撤、年化波動度</td><td>每張卡下方附只持有 0050 的對照數字</td></tr>
+    <tr><td>走勢圖</td><td>期初投入 100 元的每日淨值</td><td>藍線是目前檢視的方案，灰線是其他兩個方案，虛線是只持有 0050；淡紅色底帶是目前方案最大回撤發生的期間。<span class="only-d">滑鼠移上去</span><span class="only-m">點一下</span>可看當天四條線的數值。區間較長時縱軸會改用對數刻度</td></tr>
+    <tr><td>區間內的績效比較</td><td>三個方案與 0050 並列</td><td>除了報酬與回撤，還有回撤期間（高點到低點的日期）、回到前高花了幾個月、再平衡次數、交易成本、領到的配息與配息的稅費；後四項都是占期初資產的比例</td></tr>
+    <tr><td>各年度報酬</td><td>只列區間內的年度</td><td>負數以紅字標示；頭尾不滿一年時會標出月份或日期</td></tr>
+    <tr><td>重大事件期間的最大跌幅</td><td>九個事件各自單獨回測</td><td>不受你選的區間影響，但會套用目前的回測假設</td></tr>
+    <tr><td>三種再平衡方式比較</td><td>半年檢視超出門檻才調整、每年固定調整、買進後不調整</td><td>同一區間、同一方案，看調整頻率對報酬、回撤與成本的影響</td></tr>
+  </tbody></table>
+  <p>區塊最下方的說明會依你選的區間與方案，列出哪幾檔 ETF 在掛牌前是用同類資產接續的；有列出代表那段期間是模擬結果。</p>
+
+  <h3 id="g-sec">四、每個區塊怎麼讀</h3>
   <table><thead><tr><th>區塊</th><th>回答的問題</th><th>閱讀重點</th></tr></thead><tbody>
     <tr><td><button class="linklike" data-go="sec-tiles">關鍵指標</button></td><td>這個方案的風險集中在哪裡？</td><td>股票合計越高波動越大；美元資產沒有匯率避險；台積電估計占比超過 20% 會出現黃色警示</td></tr>
-    <tr><td><button class="linklike" data-go="sec-bars">三方案配置比較</button></td><td>三個方案差在哪？</td><td>每條橫條是 100%，色塊越寬權重越高。點一下色塊會顯示金額</td></tr>
+    <tr><td><button class="linklike" data-go="sec-bars">三方案配置比較</button></td><td>三個方案差在哪？</td><td>每條橫條是 100%，色塊越寬權重越高。<span class="only-d">滑鼠移到色塊上</span><span class="only-m">點一下色塊</span>會顯示金額</td></tr>
     <tr><td><button class="linklike" data-go="sec-alloc">配置明細</button></td><td>每一類要買多少錢？何時該調整？</td><td>「再平衡區間」是容許的權重範圍，實際權重超出才需要調整</td></tr>
-    <tr><td><button class="linklike" data-go="sec-bt">三方案回測</button></td><td>選定的期間內，報酬與風險如何？</td><td>可以選起訖年月、常用區間或重大事件；「回測假設」可調整配息、稅費與交易成本，預設是貼近實際的設定。先看最大回撤能不能接受，再看年化報酬。</td></tr>
+    <tr><td><button class="linklike" data-go="sec-bt">三方案回測</button></td><td>選定的期間內，報酬與風險如何？</td><td>先看最大回撤能不能接受，再看年化報酬。操作方式見上一節</td></tr>
     <tr><td><button class="linklike" data-go="sec-inst">標的對照</button></td><td>每一類資產用哪些標的？</td><td>方案標籤有底色的，代表目前檢視的方案適用；灰色的列不適用</td></tr>
-    <tr><td><button class="linklike" data-go="sec-etf">ETF 成分權重與費用率</button></td><td>各檔 ETF 裡面裝什麼、每年收多少費用？</td><td>比較同類別的總管理費用與前十大集中度</td></tr>
+    <tr><td><button class="linklike" data-go="sec-etf">ETF 成分權重與費用率</button></td><td>各檔 ETF 裡面裝什麼、每年收多少費用？</td><td>比較同類別的總管理費用與前十大集中度。近 12 月殖利率會自動更新，其餘是人工整理，以各家投信官網公告為主</td></tr>
     <tr><td><button class="linklike" data-go="sec-glb">海外股票比較</button></td><td>全球型與 S&amp;P 500 怎麼選？</td><td>看美國占比、費用與掛牌時間的取捨</td></tr>
-    <tr><td><button class="linklike" data-go="sec-div">配息試算</button></td><td>每年大約能領多少？</td><td>殖利率欄可以直接改數字，試算保守情境</td></tr>
+    <tr><td><button class="linklike" data-go="sec-div">配息試算</button></td><td>每年大約能領多少？</td><td>跟著目前檢視的方案與投入金額換算。殖利率欄可以直接改數字，試算保守情境；這裡是稅前的估計，稅後的影響看回測的「回測假設」</td></tr>
     <tr><td><button class="linklike" data-go="sec-gold">黃金稅務差異</button></td><td>黃金存摺與黃金 ETF 稅怎麼算？</td><td>存摺獲利併入綜所稅，ETF 價差目前停徵</td></tr>
-    <tr><td><button class="linklike" data-go="sec-reb">再平衡規則與適用對象</button></td><td>買進之後怎麼維護？</td><td>每半年檢視一次，照六條規則執行</td></tr>
+    <tr><td><button class="linklike" data-go="sec-reb">再平衡規則與適用對象</button></td><td>買進之後怎麼維護？哪個方案適合我？</td><td>每半年檢視一次，照六條規則執行；適用對象依資金多久後會動用來分</td></tr>
+    <tr><td><button class="linklike" data-go="sec-src">資料來源</button></td><td>數字從哪裡來？</td><td>列出各項資料的出處連結，投資前請以投信官網為準</td></tr>
+    <tr><td><button class="linklike" data-go="sec-warn">投資警語</button></td><td>使用這份資料前要知道什麼？</td><td>黃底紅字的區塊，列出九項風險與限制</td></tr>
   </tbody></table>
 
-  <h3 id="g-ui">四、外觀設定</h3>
+  <h3 id="g-ui">五、外觀設定</h3>
   <ul>
-    <li><b>背景：</b>頁面最上方有六種背景（淺色、米白、深夜、石墨灰、深海藍、純黑），點圓形色塊切換。最右邊的色票可以自訂任何背景色，文字會依背景深淺自動換成深色或淺色。</li>
-    <li><b>字型：</b>按「A−」「A＋」調整，範圍 80% 到 160%，每次 10%。圖表裡的文字也會一起縮放。</li>
+    <li class="only-d"><b>背景：</b>頁面最上方有六種背景（淺色、米白、深夜、石墨灰、深海藍、純黑），點圓形色塊切換。最右邊的色票可以自訂任何背景色，文字會依背景深淺自動換成深色或淺色。</li>
+    <li class="only-d"><b>字型：</b>按「A−」「A＋」調整，範圍 80% 到 160%，每次 10%。圖表裡的文字也會一起縮放。</li>
+    <li class="only-m"><b>背景與字型：</b>點右上角的「設定」，可以選六種背景或自訂顏色，並用「A−」「A＋」調整字型大小（80% 到 160%）。圖表裡的文字也會一起縮放。</li>
     <li><b>還原預設：</b>回到淺色背景與 100% 字型。</li>
-    <li>設定會存在這台裝置的瀏覽器裡，下次開啟會沿用。清除瀏覽資料後會回到預設。</li>
+    <li>設定會存在這台裝置的瀏覽器裡，下次開啟會沿用。清除瀏覽資料後會回到預設。回測的區間與假設不會保存，每次開啟都從全部期間與「貼近實際」開始。</li>
     <li><b>回到頁首：</b>往下捲動後，畫面右下角會出現圓形的「頁首」按鈕，點一下回到最上方。</li>
   </ul>
 
-  <h3 id="g-exp">五、資料輸出</h3>
-  <p>有數據的區塊（配置比較、配置明細、回測、標的對照、ETF 成分與費用、配息試算）右上角有「⬇ 輸出」，純說明的區塊沒有；頁面最上方另有「全部輸出」，會包含所有區塊。輸出的是畫面上當下的內容，會依你選的方案、金額與修改過的殖利率產生。</p>
+  <h3 id="g-exp">六、資料輸出</h3>
+  <p>有數據的區塊（配置比較、配置明細、回測、標的對照、ETF 成分與費用、配息試算）右上角有「⬇ 輸出」，純說明的區塊沒有；頁面最上方另有「<span class="only-d">全部輸出</span><span class="only-m">輸出</span>」，會包含所有區塊。輸出的是畫面上當下的內容，會依你選的方案、金額與修改過的殖利率產生。</p>
+  <p>回測區塊輸出的是目前選定的區間與假設：包含各項假設的影響、績效比較、各年度報酬、重大事件、再平衡方式比較，以及區間內每個月底的淨值。</p>
   <table><thead><tr><th>格式</th><th>適合用途</th><th>說明</th></tr></thead><tbody>
     <tr><td>CSV</td><td>用 Excel 或 Google 試算表再計算</td><td>已處理中文編碼，直接開啟不會亂碼</td></tr>
-    <tr><td>Excel</td><td>直接開成工作表</td><td>副檔名是 .xls，開啟時若出現格式提醒，按「是」即可</td></tr>
+    <tr class="only-d"><td>Excel</td><td>直接開成工作表</td><td>副檔名是 .xls，開啟時若出現格式提醒，按「是」即可</td></tr>
     <tr><td>JSON</td><td>給程式讀取</td><td>含區塊標題、表格、註解與輸出當下的方案與金額</td></tr>
     <tr><td>Markdown</td><td>貼到筆記或文件</td><td>表格與註解都會保留</td></tr>
-    <tr><td>PNG</td><td>貼到簡報或訊息</td><td>只有配置比較圖與回測走勢圖提供，會套用目前的背景</td></tr>
-    <tr><td>PDF</td><td>列印或存檔</td><td>會開啟瀏覽器的列印視窗，選「另存為 PDF」；只印出該區塊</td></tr>
+    <tr><td>PNG</td><td>貼到簡報或訊息</td><td>只有配置比較圖與回測走勢圖提供，會套用目前的背景；回測圖的標題會寫上實際的起訖日期</td></tr>
+    <tr class="only-d"><td>PDF</td><td>列印或存檔</td><td>會開啟瀏覽器的列印視窗，選「另存為 PDF」；只印出該區塊</td></tr>
   </tbody></table>
+  <p class="only-m">手機版提供 CSV、JSON、Markdown 與 PNG 四種格式；需要 Excel 或 PDF 時請改用電腦版。</p>
 
-  <h3 id="g-term">六、名詞說明</h3>
+  <h3 id="g-m">七、電腦版與手機版</h3>
+  <ul>
+    <li>兩個版本的內容與數字相同，只有排版不同。用手機開啟網址會自動轉到手機版。</li>
+    <li class="only-d">想在手機上看電腦版，在網址後面加上 <code>?desktop</code>；頁面最下方也有「手機版」的連結。</li>
+    <li class="only-m">內容分成五個分頁，由畫面底部切換：<b>總覽</b>（輸入欄位、關鍵指標、配置比較、配置明細）、<b>回測</b>、<b>標的</b>（標的對照、ETF 成分與費用、海外股票比較）、<b>試算</b>（配息試算、黃金稅務）、<b>更多</b>（再平衡規則、適用對象、資料來源、投資警語）。</li>
+    <li class="only-m">每次開啟都從「總覽」開始。方案列固定在畫面上方，在任何分頁都能切換方案。</li>
+    <li class="only-m">標的與 ETF 以卡片呈現，點一下卡片可以展開或收合詳細資料。配息試算是條列式，每個標的兩行。</li>
+    <li class="only-m">想看電腦版的排版，點頁面最下方的「電腦版」連結。</li>
+  </ul>
+
+  <h3 id="g-term">八、名詞說明</h3>
   <table><thead><tr><th>名詞</th><th>意思</th></tr></thead><tbody>
+    <tr><td>累積報酬</td><td>整段期間的總報酬率，期末淨值除以期初再減 1</td></tr>
     <tr><td>年化報酬</td><td>把整段期間的總報酬換算成每年平均的複利報酬率</td></tr>
     <tr><td>年化波動度</td><td>每日報酬的起伏程度換算成一年的數字，越高代表淨值上下擺動越大</td></tr>
     <tr><td>最大回撤</td><td>期間內從最高點跌到最低點的最大跌幅，代表最糟的時候帳面會少掉多少</td></tr>
+    <tr><td>回到前高</td><td>從最大回撤的高點算起，淨值重新回到同一水準大約花了幾個月</td></tr>
     <tr><td>夏普值</td><td>每承擔一單位波動換到多少超過存款利率的報酬，越高越有效率</td></tr>
     <tr><td>再平衡</td><td>把漲多的資產賣掉一些、補進跌多的資產，讓權重回到目標</td></tr>
+    <tr><td>含息報酬</td><td>把領到的配息也算進去的報酬。本頁的回測都是含息的，差別只在配息何時、如何再投入</td></tr>
+    <tr><td>滑價</td><td>實際成交價與預期價格的差距，這裡用來代表買賣價差造成的成本</td></tr>
+    <tr><td>二代健保補充保費</td><td>單次領到的股利所得達 2 萬元時，另外扣繳 2.11% 的保費</td></tr>
+    <tr><td>替代資料</td><td>ETF 掛牌前沒有價格，用同類的資產（例如美國的同類 ETF）接續，屬於模擬</td></tr>
+    <tr><td>對數刻度</td><td>縱軸每一格代表相同的漲跌幅而不是相同的金額，長期走勢圖用它才看得出早期的變化</td></tr>
     <tr><td>近 12 月殖利率</td><td>過去一年配息除以現價；不代表未來每年都配得出同樣的金額</td></tr>
     <tr><td>總管理費用</td><td>基金每年從淨值內扣的費用比率，不另外收取，但會降低報酬</td></tr>
     <tr><td>折溢價</td><td>ETF 市價與淨值的差距；溢價代表買貴了</td></tr>
   </tbody></table>
 
-  <h3 id="g-warn">七、使用時要注意</h3>
+  <h3 id="g-warn">九、使用時要注意</h3>
   <ul>
     <li>這是資訊整理與試算工具，不是個人化投資建議。稅務請以國稅局或會計師的說明為準。</li>
-    <li>回測期間是 2008 年 1 月到 2026 年 12 月 8 日，其中各 ETF 掛牌前的期間是用同類資產模擬的，數字不能當作未來報酬的預期。</li>
-    <li>回測結果與近 12 月殖利率會在每個交易日的隔天清晨自動更新，頁首的「資料更新日期」是最近一次更新的日期。ETF 的持股、費用與規模是 2026 年 12 月初人工整理的數字，不會自動更新。</li>
-    <li>台幣現金利率 1.5% 與手續費六折是假設值。</li>
+    <li>回測資料從 2008 年 1 月起，到最近一次更新的日期為止。各 ETF 掛牌前的期間是用同類資產模擬的，數字不能當作未來報酬的預期。</li>
+    <li>回測用的每日資料與近 12 月殖利率，會在每個交易日的隔天清晨自動更新，頁首的「資料更新日期」是最近一次更新的日期。ETF 的持股、費用與規模是 2026 年 12 月初人工整理的數字，不會自動更新。</li>
+    <li>回測假設裡的預設值（配息約一個月入帳、20 元低消、0.05% 價差、手續費六折）是常見情況的估計，各家券商與各檔 ETF 會有出入，可以自行調整。</li>
+    <li>回測沒有算到的部分：海外所得的基本稅額、ETF 折溢價，以及實際下單時點與月底不同造成的差異。</li>
     <li>全球型的 009826 在 2026 年 8 月才掛牌，回測裡的海外股票仍以 00646 代表。</li>
+    <li>回測需要從網站讀取每日資料；把網頁存成檔案後直接開啟時，回測區塊會顯示說明文字，其他區塊不受影響。</li>
   </ul>
 </div></div>
 <div id="tourBlock"></div><div id="tourHi"></div>
@@ -1529,7 +1597,9 @@ const TOUR = [
   ['#sec-tiles', '關鍵指標', '五張卡片摘要目前方案的股票比重、台股比重、台幣與美元資產，以及台積電估計占比。超過 20% 會出現黃色警示。'],
   ['#sec-bars', '三方案配置比較', '每條橫條是一個方案的 100%，色塊越寬權重越高。目前檢視的方案有淡藍底。點一下色塊可看金額。'],
   ['#sec-alloc', '配置明細', '這裡列出每類資產的權重與換算後的金額。「再平衡區間」是容許範圍，實際權重超出才需要調整。'],
-  ['#sec-bt', '回測', '先看最大回撤是否能接受，再看年化報酬。可以選擇回測的起訖年月或重大事件，也能調整配息、稅費等假設；走勢圖可用滑鼠查看每日數值，下方有各年度報酬與再平衡方式比較。'],
+  ['#sec-bt', '回測', '依目前的方案即時計算。先看最大回撤是否能接受，再看年化報酬。走勢圖可用滑鼠查看每日數值，下方有績效比較、各年度報酬、重大事件與再平衡方式比較。'],
+  ['#sec-bt .bt-ctl', '選回測區間', '用選單選起訖年月，或拖動下方的拉桿。再往下有「常用區間」與「重大事件」兩排按鈕，點一下就會套用那段期間，事件還會附上說明。'],
+  ['#bt_asm', '回測假設', '預設是「貼近實際」：配息約一個月後才入帳並買回、計入低消與買賣價差、現金用歷年利率。點標題可以展開，逐項調整，並看每一項對報酬的影響。'],
   ['#sec-inst', '標的對照', '每一類資產可用的 ETF 與注意事項。方案標籤有底色代表目前方案適用，灰色的列不適用。'],
   ['#sec-etf', 'ETF 成分權重與費用率', '比較各檔 ETF 的總管理費用、近 12 月殖利率、前五大持股與主要產業，用來在同類別裡挑標的。'],
   ['#sec-div', '配息試算', '依投入金額估算目前方案每年可領的配息。殖利率欄可以直接改數字，試算比較保守的情境。'],
@@ -1563,7 +1633,7 @@ function endTour(){ tourI = -1; ['tourBlock','tourHi','tourPop'].forEach(id => $
 function initGuide(){
   $('btnGuide').addEventListener('click', openGuide); $('guideClose').addEventListener('click', closeGuide);
   $('guide').addEventListener('click', e => { if (e.target === $('guide')) closeGuide(); const go = e.target.closest('[data-go]'); if (go){ closeGuide(); const el = $(go.dataset.go); if (el) window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - $('topbar').offsetHeight - 12); } });
-  $('guideNav').innerHTML = [['g-quick','快速開始'],['g-ctl','輸入欄位'],['g-sec','各區塊怎麼讀'],['g-ui','外觀設定'],['g-exp','資料輸出'],['g-term','名詞說明'],['g-warn','注意事項']].map(x => `<button type="button" class="btn" data-sec="${x[0]}">${x[1]}</button>`).join('');
+  $('guideNav').innerHTML = [['g-quick','快速開始'],['g-ctl','輸入欄位'],['g-bt','回測操作'],['g-sec','各區塊怎麼讀'],['g-ui','外觀設定'],['g-exp','資料輸出'],['g-m','電腦與手機'],['g-term','名詞說明'],['g-warn','注意事項']].map(x => `<button type="button" class="btn" data-sec="${x[0]}">${x[1]}</button>`).join('');
   $('guideNav').addEventListener('click', e => { const b = e.target.closest('[data-sec]'); if (b) $(b.dataset.sec).scrollIntoView({block:'start'}); });
   $('btnTour').addEventListener('click', startTour);
   $('tourEnd').addEventListener('click', endTour);
@@ -1700,7 +1770,9 @@ loadST(); initAppearance(); initExport(); initGuide(); uiReady = true; applyST()
    ['#sec-ctl','填金額','輸入打算配置的新台幣金額，配置明細與配息試算會換算成實際金額。台積電權重用來估算集中度。'],
    ['#sec-tiles','關鍵指標','摘要目前方案的股票比重、台幣與美元資產，以及台積電估計占比。超過 20% 會出現黃色警示。'],
    ['#sec-bars','三方案配置比較','每條橫條是一個方案的 100%，色塊越寬權重越高。點一下色塊可看金額。'],
-   ['#sec-bt','回測','先看最大回撤能不能接受，再看年化報酬。可以選回測的起訖年月或重大事件，也能調整配息與稅費的假設。點一下走勢圖可看當天數值。'],
+   ['#sec-bt','回測','依目前的方案即時計算。先看最大回撤能不能接受，再看年化報酬。往下有走勢圖、績效比較、各年度報酬與重大事件，點一下走勢圖可看當天數值。'],
+   ['#sec-bt .bt-ctl','選回測區間','用選單選起訖年月，或拖動下方的拉桿。再往下有「常用區間」與「重大事件」按鈕，點一下就會套用那段期間。'],
+   ['#bt_asm','回測假設','預設是「貼近實際」：配息約一個月後才入帳並買回、計入低消與買賣價差。點標題可以展開逐項調整，並看每一項對報酬的影響。'],
    ['#sec-inst','標的','每一類資產可用的 ETF。藍色邊框的卡片代表目前方案適用；往下有各檔 ETF 的費用與持股。'],
    ['#sec-div','試算','依投入金額估算目前方案每年可領的配息，殖利率可以直接改。往下是黃金存摺與黃金 ETF 的稅務比較。'],
    ['#sec-bt .exp','輸出這個區塊','有數據的區塊右上角都有「輸出」，可存成 CSV、JSON 或 Markdown；配置比較圖與回測走勢圖可存成 PNG。導覽到此結束。']
