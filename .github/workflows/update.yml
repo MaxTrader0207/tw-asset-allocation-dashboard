@@ -16,10 +16,12 @@ on:
     paths:
       - "backend/**"
       - "config/**"
+      - "tests/**"
       - ".github/workflows/update.yml"
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: update-data
@@ -36,6 +38,8 @@ jobs:
           python-version: "3.12"
       - name: Install dependencies
         run: pip install -r backend/requirements.txt
+      - name: Check calculations
+        run: python tests/test_yield.py
       - name: Update data
         env:
           FINMIND_TOKEN: ${{ secrets.FINMIND_TOKEN }}
@@ -55,3 +59,25 @@ jobs:
             git pull --rebase origin "${GITHUB_REF_NAME}"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
+      # 更新失敗（抓不到資料、驗算沒過、推送失敗）時開一個 Issue，GitHub 會寄信通知；已經有未關閉的就只留言
+      - name: Report failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="資料自動更新失敗"
+          body=$(printf '%s\n\n%s\n\n%s' \
+            "資料更新在 $(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M')（台北時間）失敗，網頁目前顯示的是前一次成功更新的資料。" \
+            "執行紀錄：${RUN_URL}" \
+            "常見原因：FinMind 暫時抓不到資料或超過請求上限、驗算結果與前次差距過大（確認無誤後可手動執行並把 force 設為 true）、有新的 ETF 分割還沒登記到 config/backtest.json。下一次更新成功時這個 Issue 會自動關閉。")
+          num=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
+          if [ -n "$num" ]; then gh issue comment "$num" --repo "$GITHUB_REPOSITORY" --body "$body"; else gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"; fi
+      - name: Close failure report
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for num in $(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search 'in:title "資料自動更新失敗"' --json number --jq '.[].number'); do
+            gh issue close "$num" --repo "$GITHUB_REPOSITORY" --comment "資料已在 $(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M')（台北時間）恢復正常更新。"
+          done

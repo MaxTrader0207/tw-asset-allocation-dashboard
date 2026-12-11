@@ -341,11 +341,34 @@ def validate(dates, px_actual, ref):
 
 
 def trailing_yield(close, divs, end):
-    """近 12 個月配息合計除以最新收盤價（%）。"""
+    """殖利率（%）。回傳 (殖利率, 最新收盤, 說明)。
+
+    一般情況：近 12 個月「已經除息」的配息合計除以最新收盤價（basis = ttm）。
+    已公告但還沒除息的配息不計入，所以在除息日前後會比部分網站的數字低。
+    開始配息未滿一年：12 個月內的配息次數不足一整年，直接加總會低估，
+    改用已配息的平均金額乘以推估的每年配息次數（basis = annualized）；
+    只配過一次、無從推估頻率時維持加總並標記 partial。"""
     last_d = max(d for d in close if d <= end)
-    since = (dt.date.fromisoformat(last_d) - dt.timedelta(days=365)).isoformat()
-    tot = sum(v for d, v in divs if since < d <= last_d)
-    return round(tot / close[last_d] * 100, 2), close[last_d]
+    last = dt.date.fromisoformat(last_d)
+    since = (last - dt.timedelta(days=365)).isoformat()
+    look = (last - dt.timedelta(days=760)).isoformat()
+    cur = [(d, v) for d, v in divs if since < d <= last_d]
+    older = [d for d, v in divs if look < d <= since]
+    tot = sum(v for _, v in cur)
+    info = {"basis": "ttm", "n": len(cur), "last": list(cur[-1]) if cur else None}
+    # 再往前一年完全沒有配息紀錄：視為開始配息未滿一年（呼叫端要提供至少 760 天的資料）
+    if cur and not older:
+        gaps = sorted((dt.date.fromisoformat(cur[i][0]) - dt.date.fromisoformat(cur[i - 1][0])).days for i in range(1, len(cur)))
+        first_gap = (dt.date.fromisoformat(cur[0][0]) - dt.date.fromisoformat(since)).days
+        if gaps:
+            gap = gaps[len(gaps) // 2]
+            per_year = min(12, max(1, round(365 / gap)))
+            if len(cur) < per_year and first_gap > gap * 1.5:      # 一年內配的次數確實少於應有次數
+                tot = tot / len(cur) * per_year
+                info.update(basis="annualized", per_year=per_year)
+        elif first_gap > 200:
+            info["basis"] = "partial"
+    return round(tot / close[last_d] * 100, 2), close[last_d], info
 
 
 # ------------------------------------------------------------------ 主流程
@@ -451,13 +474,14 @@ def main():
             sys.exit("方案 %s 的年化報酬與前次相差 %.2f 個百分點，超過門檻，未寫入。確認無誤後可加 --force。" % (k, m[0] - old[0]))
 
     yields = dict(prev.get("yields") or {})
+    yield_info = dict(prev.get("yield_info") or {})
     prices = dict(prev.get("prices") or {})
     for t in cfg["yield_tickers"]:
         try:
             if t not in close:
-                _, close[t], divs[t] = tw_total_return(t, (dt.date.fromisoformat(bt["end"]) - dt.timedelta(days=420)).isoformat(), cfg["splits"])
-            y, c = trailing_yield(close[t], divs[t], bt["end"])
-            yields[t], prices[t] = y, c
+                _, close[t], divs[t] = tw_total_return(t, (dt.date.fromisoformat(bt["end"]) - dt.timedelta(days=800)).isoformat(), cfg["splits"])
+            y, c, info = trailing_yield(close[t], divs[t], bt["end"])
+            yields[t], prices[t], yield_info[t] = y, c, info
         except Exception as e:                            # noqa: BLE001  單一標的失敗時沿用前次數字
             warnings.append("%s 殖利率沿用前次數字（%s）" % (t, e))
     for t in core:
@@ -466,7 +490,7 @@ def main():
 
     out = {"updated_at": dt.datetime.now(TPE).isoformat(timespec="seconds"), "data_end": bt["end"],
            "source": "FinMind 開放資料（台股股價與除息、美股還原價、台灣銀行美元即期匯率）",
-           "errors": [], "warnings": warnings, "bt": bt, "yields": yields, "prices": prices,
+           "errors": [], "warnings": warnings, "bt": bt, "yields": yields, "yield_info": yield_info, "prices": prices,
            "validation": {"rows": len(checks), "flagged": flagged}}
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as f:
