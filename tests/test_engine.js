@@ -22,13 +22,18 @@ if (J.data_end === D.dates[N]) for (const k of ['A','B','C','R']){
 
 // 2. 每月再投入
 for (const k of ['A','B','C','R']){
-  const base = run(k, 0, N, REAL), zero = run(k, 0, N, {...REAL, monthly: 0}), tiny = run(k, 0, N, {...REAL, monthly: 1e-6}), dca = run(k, 0, N, {...REAL, monthly: 10000});
+  const base = run(k, 0, N, REAL), zero = run(k, 0, N, {...REAL, monthly: 0}), dca = run(k, 0, N, {...REAL, monthly: 10000});
+  const ideal = run(k, 0, N, IDEAL), tiny = run(k, 0, N, {...IDEAL, monthly: 1e-6});      // 理想化沒有成本，投入趨近 0 時應與單筆完全相同
   ok(base.m.cagr === zero.m.cagr && zero.m.dca === null, `方案 ${k}：每月 0 元與不設定相同`);
-  ok(Math.abs(tiny.m.cagr - base.m.cagr) < 1e-6 && Math.abs(tiny.m.dca.irr - base.m.cagr) < 1e-4, `方案 ${k}：每月投入趨近 0 時，時間加權與資金加權都等於單筆的年化報酬`);
+  ok(Math.abs(tiny.m.cagr - ideal.m.cagr) < 1e-6 && Math.abs(tiny.m.dca.irr - ideal.m.cagr) < 1e-4, `方案 ${k}：每月投入趨近 0 時，時間加權與資金加權都等於單筆的年化報酬`);
+  ok(dca.m.dca.uw <= 0 && dca.m.dca.uw > -1 && base.m.cost >= 0 && base.m.cost < 5, `方案 ${k}：帳面虧損與交易成本在合理範圍（成本 ${base.m.cost.toFixed(2)}%）`);
   const times = dca.r.flows.length, inv = REAL.amount + 10000 * times;
   ok(Math.abs(dca.m.dca.inv - inv) < 1 && dca.r.V.every(v => v > 0) && dca.r.eq.every(v => v > 0 && isFinite(v)), `方案 ${k}：${times} 次投入、累計 ${inv} 元，淨值都是正數`);
   ok(Math.abs(dca.m.cagr - base.m.cagr) < 0.01 && dca.m.dca.end > inv, `方案 ${k}：定期定額的時間加權年化 ${(dca.m.cagr*100).toFixed(2)}% 與單筆 ${(base.m.cagr*100).toFixed(2)}% 相近`);
 }
+// 小額投入：低消改成 1 元（零股）後，成本應回到合理範圍
+{ const x = run('B', 0, N, {...REAL, amount: 1e4}).m, y = run('B', 0, N, {...REAL, amount: 1e4, minFee: 1}).m, z = run('B', 0, N, {...REAL, amount: 1e4, monthly: 5000}).m;
+  ok(x.cost > 10 && y.cost < 3 && y.cagr > x.cagr && z.cost < 1.5, `方案 B 投入 1 萬元：低消 20 元的成本 ${x.cost.toFixed(1)}%，低消 1 元 ${y.cost.toFixed(1)}%，加上每月 5 千元 ${z.cost.toFixed(2)}%`); }
 // 短區間與各種假設不應出現非數值
 for (const O of [REAL, IDEAL, {...REAL, amount: 1e4, monthly: 1000}, {...REAL, div: 'cash', tax: 0.28, monthly: 5000}])
   for (const [i0, i1] of [[N - 70, N], [Math.floor(N / 2), Math.floor(N / 2) + 400]]){

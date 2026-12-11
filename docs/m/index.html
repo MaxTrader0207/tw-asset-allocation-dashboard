@@ -200,6 +200,8 @@ input[type=color]{width:28px;height:24px;padding:0;border:1px solid var(--border
 #sec-bt #bt_mon{width:120px;padding:7px 8px;border-radius:8px;text-align:right}
 .bt-dca small{display:block;font-size:calc(11.5px*var(--fs,1));color:var(--ink2);margin-top:4px;line-height:1.5}
 .bt-dca small.bad{color:#b71c1c}
+.bt-wait{opacity:.45;transition:opacity .1s}
+.bt-costhint{margin:8px 0 0;padding:8px 10px;border-radius:8px;background:#fff8e1;color:#7a4f01;border:1px solid #f0d58a}
 .bt-legend i.dots{background:repeating-linear-gradient(90deg,var(--ink2) 0 2px,transparent 2px 5px)}
 #btDca td:first-child,#btDca th:first-child{white-space:normal}
 #btDca small{color:var(--ink2);font-size:.85em}
@@ -490,7 +492,7 @@ html.m body{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px));overflow
   <div class="bt-dca">
     <label for="bt_mon">每月再投入（元）</label>
     <div class="bt-dcarow"><input type="text" inputmode="numeric" id="bt_mon" class="num" value="0" autocomplete="off" aria-describedby="bt_monHint">
-      <span class="bt-presets" id="bt_monQ"><button type="button" data-v="0" aria-pressed="true">不投入</button><button type="button" data-v="5000">5,000</button><button type="button" data-v="10000">10,000</button><button type="button" data-v="30000">30,000</button></span></div>
+      <span class="bt-presets" id="bt_monQ"><button type="button" data-v="0" aria-pressed="true">不投入</button><button type="button" data-v="5000">5,000</button><button type="button" data-v="10000">10,000</button><button type="button" data-v="30000">30,000</button><button type="button" data-v="50000">50,000</button><button type="button" data-v="100000">100,000</button></span></div>
     <small id="bt_monHint" data-base="定期定額：期初投入頁面最上方的金額，之後每個月底再投入這裡的金額。填 0 就是只投入一筆。">定期定額：期初投入頁面最上方的金額，之後每個月底再投入這裡的金額。填 0 就是只投入一筆。</small>
   </div>
 
@@ -498,7 +500,7 @@ html.m body{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px));overflow
     <summary>回測假設 <span class="seg" id="bt_modeSeg"><button type="button" data-m="real">貼近實際</button><button type="button" data-m="ideal">理想化</button></span><span class="hint" id="bt_modeHint"></span></summary>
     <div class="bt-fields">
       <div><label for="bt_oDiv">配息怎麼處理</label><select id="bt_oDiv"><option value="reinvest">入帳後買回同一檔 ETF</option><option value="cash">留在台幣現金，再平衡時才動用</option><option value="tr">除息當天立即再投入（理想化）</option></select>
-        <small>實際上配息是現金入帳，要自己下單才會再投入。</small></div>
+        <small>實際上配息是現金入帳，要自己下單才會再投入。有每月再投入時，金額太小的配息會留到月底跟新資金一起買回。</small></div>
       <div><label for="bt_oLag">配息入帳要等多久</label><select id="bt_oLag"><option value="0">除息當天</option><option value="10">約兩週（10 個交易日）</option><option value="20">約一個月（20 個交易日）</option><option value="30">約一個半月（30 個交易日）</option></select>
         <small>台股 ETF 從除息到發放通常約一個月，這段期間錢不在市場裡。</small></div>
       <div><label for="bt_oFee">每筆最低手續費</label><select id="bt_oFee"><option value="20">20 元（一般整股下單）</option><option value="1">1 元（部分券商的零股）</option><option value="0">不計</option></select>
@@ -520,6 +522,7 @@ html.m body{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px));overflow
   </details>
 
   <div class="bt-tiles" id="bt_tiles"></div>
+  <p class="bt-small bt-costhint" id="bt_costHint" role="status" hidden></p>
   <h3 class="bt-h3" id="bt_chartTitle">期初投入 100 元的累積價值</h3>
   <div class="chartbox" id="btChart"></div>
   <div class="bt-legend" id="bt_legend"></div>
@@ -698,12 +701,12 @@ html.m body{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px));overflow
   </tbody></table>
   <p>區間最短 3 個月，選得太短時另一端會自動調整並顯示提示。不滿一年時不顯示年化報酬與夏普值，只看累積報酬。</p>
   <p><b>2. 每月再投入（定期定額）</b></p>
-  <p>重大事件按鈕下方的「每月再投入」預設是 0，也就是只在期初投入一筆。填入金額（或點 5,000、10,000、30,000 的按鈕）後，回測會改成：期初投入頁面最上方的「投入金額」，之後每個月最後一個交易日再投入這筆錢，並優先買進低於目標權重的資產，所以需要賣出再平衡的次數會變少。想模擬純粹的定期定額，把最上方的投入金額也改成跟每月金額一樣即可。上限是每月 1,000 萬元；這個欄位跟區間一樣不會保存。</p>
+  <p>重大事件按鈕下方的「每月再投入」預設是 0，也就是只在期初投入一筆。填入金額（或點 5,000 到 100,000 的按鈕）後，回測會改成：期初投入頁面最上方的「投入金額」，之後每個月最後一個交易日再投入這筆錢，並優先買進低於目標權重的資產，所以需要賣出再平衡的次數會變少。想模擬純粹的定期定額，把最上方的投入金額也改成跟每月金額一樣即可。上限是每月 1,000 萬元；這個欄位跟區間一樣不會保存。</p>
   <p>啟用後畫面會多一個「定期定額結果」：資產金額與累計投入本金的走勢圖，以及累計投入、期末資產、累積損益與資金加權年化報酬的比較表。原本的走勢圖、績效比較與各年度報酬則改用「扣除新投入資金後」的報酬率（時間加權），這樣才能跟單筆投入或其他方案公平比較。兩種報酬的差別見「名詞說明」。</p>
   <p><b>3. 回測假設</b>（點「回測假設」展開）</p>
   <p>標題列有兩個一鍵模式。「貼近實際」是預設值；「理想化」是配息在除息當天全數再投入、不計稅費與低消、現金固定年息 1.5%，也就是一般回測工具常見的算法。改動任何一項後會顯示「自訂假設」。</p>
   <table><thead><tr><th>項目</th><th>說明</th><th>貼近實際的預設</th></tr></thead><tbody>
-    <tr><td>配息怎麼處理</td><td>入帳後買回同一檔、留在台幣現金等再平衡才動用，或除息當天立即再投入</td><td>入帳後買回同一檔</td></tr>
+    <tr><td>配息怎麼處理</td><td>入帳後買回同一檔（有每月再投入時，金額太小的配息留到月底跟新資金一起買）、留在台幣現金等再平衡才動用，或除息當天立即再投入</td><td>入帳後買回同一檔</td></tr>
     <tr><td>配息入帳要等多久</td><td>從除息到現金入帳的等待時間，這段期間錢不在市場裡</td><td>約一個月</td></tr>
     <tr><td>每筆最低手續費</td><td>每次下單的低消，依投入金額換算比重；金額越小影響越大</td><td>20 元</td></tr>
     <tr><td>買賣價差（滑價）</td><td>實際成交價與收盤價的差距</td><td>每次買賣 0.05%</td></tr>
@@ -716,8 +719,9 @@ html.m body{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px));overflow
   <p><b>4. 看結果</b></p>
   <table><thead><tr><th>位置</th><th>內容</th><th>閱讀重點</th></tr></thead><tbody>
     <tr><td>四張指標卡</td><td>累積報酬、年化報酬、最大回撤、年化波動度</td><td>每張卡下方附只持有 0050 的對照數字。有每月再投入時改成期末資產、累積損益、資金加權年化報酬與最大回撤</td></tr>
+    <tr><td>成本提醒</td><td>交易成本超過 3% 時才出現</td><td>投入金額較小時，每筆 20 元的手續費低消會吃掉不少報酬；提醒你可以到回測假設把最低手續費改成 1 元（零股或定期定額的收費方式）再比較</td></tr>
     <tr><td>走勢圖</td><td>期初投入 100 元的每日淨值</td><td>藍線是目前檢視的方案，灰線是其他兩個方案，虛線是只持有 0050；淡紅色底帶是目前方案最大回撤發生的期間。<span class="only-d">滑鼠移上去</span><span class="only-m">點一下</span>可看當天四條線的數值。區間較長時縱軸會改用對數刻度</td></tr>
-    <tr><td>定期定額結果</td><td>有每月再投入時才出現</td><td>走勢圖的點線是累計投入的本金，實線高於點線的部分就是獲利；下方表格列出四個組合的累計投入、期末資產、累積損益與資金加權年化報酬</td></tr>
+    <tr><td>定期定額結果</td><td>有每月再投入時才出現</td><td>走勢圖的點線是累計投入的本金，實線高於點線的部分就是獲利；下方表格列出四個組合的累計投入、期末資產、累積損益、資金加權年化報酬，以及過程中最深的帳面虧損</td></tr>
     <tr><td>區間內的績效比較</td><td>三個方案與 0050 並列</td><td>除了報酬與回撤，還有回撤期間（高點到低點的日期）、回到前高花了幾個月、再平衡次數、交易成本、領到的配息與配息的稅費；後四項都是占期初資產的比例（有每月再投入時是占累計投入金額）</td></tr>
     <tr><td>各年度報酬</td><td>只列區間內的年度</td><td>負數以紅字標示；頭尾不滿一年時會標出月份或日期</td></tr>
     <tr><td>重大事件期間的最大跌幅</td><td><span id="gEvN">各個</span>事件各自單獨回測</td><td>不受你選的區間影響，但會套用目前的回測假設</td></tr>
@@ -997,8 +1001,14 @@ const BTM = (() => {
          cost 交易成本、divGross 領到的配息、taxPaid 稅費（單位同淨值：期初投入 = 100）, invested 累計投入（同單位）, unit 1 單位等於多少元,
          有每月投入時另有 V 每日資產、inv 每日累計投入、flows [[交易日序號, 金額], …]} */
 const NHI_RATE = 0.0211, NHI_MIN = 20000;
+const CAL = new WeakMap();                      // 每份資料只整理一次：每個交易日的年份、月份、是不是當月最後一個交易日
+function calOf(D){ let c = CAL.get(D); if (c) return c;
+  const n = D.dates.length, yr = new Array(n), mo = new Uint8Array(n), me = new Uint8Array(n);
+  for (let i = 0; i < n; i++){ yr[i] = D.dates[i].slice(0,4); mo[i] = +D.dates[i].slice(5,7); }
+  for (let i = 0; i < n - 1; i++) me[i] = mo[i+1] !== mo[i] ? 1 : 0;
+  CAL.set(D, c = {yr, mo, me}); return c; }
 function simulate(D, key, i0, i1, mode, O){
-  const P = D.params, b = P.schemes[key], bond = new Set(P.bond_tickers), twEq = new Set(P.tw_equity), dates = D.dates, last = dates.length - 1;
+  const P = D.params, b = P.schemes[key], bond = new Set(P.bond_tickers), twEq = new Set(P.tw_equity), dates = D.dates, last = dates.length - 1, {yr, mo, me} = calOf(D);
   const unit = O.amount / 100;                                   // 淨值 1 單位等於多少元
   const cashDaily = y => Math.pow(1 + (O.cash === 'hist' && P.cash_rates[y] != null ? P.cash_rates[y] / 100 : P.cash_rate), 1 / 252) - 1;
   const tradeCost = (amt, m, sell) => { if (amt <= 1e-12 || m === 'CASH') return 0;
@@ -1014,22 +1024,27 @@ function simulate(D, key, i0, i1, mode, O){
       if (Math.abs(cur - pct) > (pct >= 20 ? P.band_abs : pct * P.band_rel) + 1e-9) return true; } return false; };
   const tgt = target(); let [val, cost] = rebalance({CASH: 100}, tgt); if (!('CASH' in tgt) && !val.CASH) delete val.CASH;
   let n = 0, divGross = 0, taxPaid = 0, recv = 0; const pending = [], eq = new Array(i1 - i0 + 1); eq[0] = sum(val);
-  // 每月再投入：月底收盤買進，優先補低於目標權重的資產；手續費低消比照券商定期定額（最低 1 元），不到 100 元的零碎單併到其他標的
-  const mon = Math.max(0, O.monthly || 0) / unit, minDca = Math.min(O.minFee, 1) / unit;
+  /* 每月再投入的新資金：月底收盤買進，優先補低於目標權重的資產；手續費低消比照券商定期定額以 1 元計，
+     低消會超過買進金額 1% 的零碎單不下，併到其他標的。
+     入帳的配息：買回同一檔。有每月再投入時，低消會超過買回金額 1% 的小額配息先放著（pool），月底跟新資金一起用定期定額的低消買回。 */
+  const mon = Math.max(0, O.monthly || 0) / unit, minDca = Math.min(O.minFee, 1) / unit, minLump = O.minFee / unit;
   const V = mon > 0 ? [eq[0]] : null, inv = mon > 0 ? [100] : null, flows = [];
-  const contribute = c => { const tot = sum(val) + c; let sh = [];
+  const invest = (c, minF) => { const tot = sum(val) + c; let sh = [];
     for (const m in tgt){ const d = tgt[m] * tot - (val[m] || 0); if (d > 1e-12) sh.push([m, d]); }
     let need = sh.reduce((t, x) => t + x[1], 0);
-    if (minDca > 0 && sh.length > 1){ const big = sh.filter(x => x[0] === 'CASH' || c * x[1] / need * unit >= 100);
+    if (minF > 0 && sh.length > 1){ const big = sh.filter(x => x[0] === 'CASH' || c * x[1] / need >= 100 * minF);
       sh = big.length ? big : [sh.reduce((p, q) => q[1] > p[1] ? q : p)]; need = sh.reduce((t, x) => t + x[1], 0); }
-    for (const [m, d] of sh){ const a = c * d / need, k = m === 'CASH' || a <= 1e-12 ? 0 : Math.min(a, Math.max(minDca, a * P.fee * P.fee_discount) + a * O.slip);
+    for (const [m, d] of sh){ const a = c * d / need, k = m === 'CASH' || a <= 1e-12 ? 0 : Math.min(a, Math.max(minF, a * P.fee * P.fee_discount) + a * O.slip);
       cost += k; val[m] = (val[m] || 0) + a - k; } };
+  const pool = {}; let poolTot = 0;               // 已入帳、還沒買回的配息（依標的分開記）
+  const buyBack = (m, minF) => { const a = pool[m]; if (!(a > 1e-12)) return; const k = Math.min(a, Math.max(minF, a * P.fee * P.fee_discount) + a * O.slip);
+    cost += k; val[m] += a - k; poolTot -= a; pool[m] = 0; };
   let prevV = eq[0], tw = eq[0], invested = 100;
   const tick = Object.keys(tgt).filter(m => m !== 'CASH'), ser = tick.map(m => D.assets[m].p);
   const dmap = tick.map(m => { const o = new Map(); for (const [i, f] of D.assets[m].d) if (i > i0 && i <= i1) o.set(i, f); return o; });
-  let cd = cashDaily(dates[i0].slice(0,4)), cy = dates[i0].slice(0,4);
+  let cy = yr[i0], cd = cashDaily(cy);
   for (let i = i0 + 1; i <= i1; i++){
-    const y = dates[i].slice(0,4); if (y !== cy){ cy = y; cd = cashDaily(y); }
+    const y = yr[i]; if (y !== cy){ cy = y; cd = cashDaily(y); }
     if (val.CASH) val.CASH *= 1 + cd;
     for (let j = 0; j < tick.length; j++){ const m = tick[j], s = ser[j], r = s[i] / s[i-1], f = dmap[j].get(i);
       if (f === undefined){ val[m] *= r; continue; }
@@ -1040,14 +1055,17 @@ function simulate(D, key, i0, i1, mode, O){
       taxPaid += t; pending.push([i + O.lag, m, gross - t]); recv += gross - t;
     }
     while (pending.length && pending[0][0] <= i){ const [, m, amt] = pending.shift(); recv -= amt;      // 配息入帳
-      if (O.div === 'cash') val.CASH = (val.CASH || 0) + amt; else { const c = tradeCost(amt, m, false); cost += c; val[m] += amt - c; } }
-    const mEnd = i < last && i < i1 && dates[i+1].slice(5,7) !== dates[i].slice(5,7); let c = 0;
-    if (mEnd && mon > 0){ c = mon; contribute(c); invested += c; flows.push([i, c]); }                      // 月底再投入
+      if (O.div === 'cash') val.CASH = (val.CASH || 0) + amt;
+      else { pool[m] = (pool[m] || 0) + amt; poolTot += amt; if (mon === 0 || pool[m] >= 100 * minLump) buyBack(m, minLump); } }   // 入帳就買回；有每月再投入時，低消超過 1% 的小額配息留到月底一起買
+    const mEnd = me[i] === 1 && i < i1; let c = 0;
+    if (mEnd && mon > 0){ if (poolTot > 1e-12) for (const m in pool) buyBack(m, minDca);                     // 累積的小額配息跟著當月的定期定額一起買
+      c = mon; invest(c, minDca); invested += c; flows.push([i, c]); }                                         // 月底再投入
     if (mEnd && mode !== 'none'){                                                                            // 月底檢視
-      const mm = +dates[i].slice(5,7), go = mode === 'rule' ? ((mm === 6 || mm === 12) && outOfBand(val)) : (mode === 'annual' && mm === 12);
-      if (go){ const r = rebalance(val, tgt); val = r[0]; cost += r[1]; n++; }
+      const mm = mo[i], go = mode === 'rule' ? ((mm === 6 || mm === 12) && outOfBand(val)) : (mode === 'annual' && mm === 12);
+      if (go){ if (poolTot > 1e-12){ val.CASH = (val.CASH || 0) + poolTot; poolTot = 0; for (const m in pool) pool[m] = 0; }   // 還沒買回的配息一併納入
+        const r = rebalance(val, tgt); val = r[0]; cost += r[1]; n++; }
     }
-    const v = sum(val) + (recv > 1e-12 ? recv : 0);                            // 已除息、尚未入帳的配息也算資產
+    const v = sum(val) + (poolTot > 1e-12 ? poolTot : 0) + (recv > 1e-12 ? recv : 0);   // 已除息未入帳、已入帳未買回的配息也算資產
     if (mon > 0){ tw *= (v - c) / prevV; prevV = v; eq[i - i0] = tw; V.push(v); inv.push(invested); }   // 扣掉當天新投入的錢再算報酬
     else eq[i - i0] = v;
   }
@@ -1065,7 +1083,9 @@ function metrics(D, r, i0, i1){
   const sc = 100 / r.invested; let dca = null;                // 成本、配息、稅費改以占累計投入的比例表示
   if (r.V){ const end = r.V[L-1], T = day(i1), f = x => { let t = -100 * Math.pow(1 + x, (T - day(i0)) / 365.25); for (const [i, c] of r.flows) t -= c * Math.pow(1 + x, (T - day(i)) / 365.25); return t + end; };
     let lo = -0.99, hi = 10; for (let q = 0; q < 80; q++){ const mid = (lo + hi) / 2; if (f(mid) > 0) lo = mid; else hi = mid; }   // 資金加權年化報酬（把每筆投入的時間算進去）
-    dca = {inv: r.invested * r.unit, end: end * r.unit, gain: (end - r.invested) * r.unit, ret: end / r.invested - 1, irr: (lo + hi) / 2, times: r.flows.length}; }
+    let uw = 0, uwAt = 0; for (let i = 0; i < L; i++){ const x = r.V[i] / r.inv[i] - 1; if (x < uw){ uw = x; uwAt = i; } }   // 資產低於累計投入本金最多的時候
+    dca = {inv: r.invested * r.unit, end: end * r.unit, gain: (end - r.invested) * r.unit, ret: end / r.invested - 1, irr: (lo + hi) / 2, times: r.flows.length,
+           uw, uwAt: i0 + uwAt, uwAmt: (r.V[uwAt] - r.inv[uwAt]) * r.unit}; }
   return {total, cagr, vol, mdd, years, dca, sharpe: vol > 0 ? (cagr - D.params.cash_rate) / vol : 0, n: r.n, cost: r.cost * sc, divGross: r.divGross * sc, taxPaid: r.taxPaid * sc,
           ddFrom: mdd < 0 ? i0 + mp : null, ddTo: mdd < 0 ? i0 + mt : null,
           recMonths: mdd < 0 ? (rec === null ? null : Math.round((day(i0 + rec) - day(i0 + mp)) / 30.4375)) : 0};
@@ -1114,11 +1134,11 @@ function setRange(na, nb, moved){
   let msg = '';
   na = Math.max(0, Math.min(NM-1, na)); nb = Math.max(0, Math.min(NM-1, nb));
   if (nb - na + 1 < MIN){
-    if (moved === 'a'){ nb = na + MIN - 1; if (nb > NM-1){ nb = NM-1; na = nb - MIN + 1; } }
+    if (moved === 'a' || moved === 'drag-a'){ nb = na + MIN - 1; if (nb > NM-1){ nb = NM-1; na = nb - MIN + 1; } }
     else { na = nb - MIN + 1; if (na < 0){ na = 0; nb = MIN - 1; } }
     msg = `區間至少要 ${MIN} 個月，已自動調整另一端。`;
   }
-  a = na; b = nb; $('bt_msg').textContent = msg; render();
+  a = na; b = nb; $('bt_msg').textContent = msg; renderSoon(moved === 'drag-a' || moved === 'drag-b' ? 160 : 0);
 }
 function syncControls(){
   const [ya,ma] = ym(a), [yb,mb] = ym(b);
@@ -1131,11 +1151,23 @@ function syncControls(){
   $('bt_evDesc').textContent = ev ? ev.name + '：' + ev.desc + '' : '';
 }
 let RES = null, HIDE = () => {}, HIDE2 = () => {};
-function render(){
+/* 運算快取：重大事件與各種比較只需要指標，同樣的條件算過就不再算（事件表與區間無關，換區間時完全不用重算）。
+   每次變更先更新標題、指標卡、走勢圖與績效表，讓畫面馬上有反應，下方較花時間的表格（假設影響、重大事件、再平衡比較）隨後補上；
+   拖動拉桿或輸入金額的過程中，停下來 0.16 秒後才補算。輸出前會先補算完（flush）。 */
+const MC = new Map();
+const mOf = (k, i0, i1, mode, O) => { const key = [k, i0, i1, mode, O.amount, O.monthly, O.div, O.lag, O.minFee, O.slip, O.tax, O.share, O.nhi, O.cash].join('|');
+  let m = MC.get(key); if (!m){ if (MC.size > 800) MC.clear(); m = metrics(M, simulate(M, k, i0, i1, mode, O), i0, i1); MC.set(key, m); } return m; };
+let RKEY = '', LATER = 0, PEND = false;
+const HEAVY = ['btImpact','btEv','btReb'];
+function renderSoon(ms){ render(true); clearTimeout(LATER); PEND = true; LATER = setTimeout(() => render(), ms || 0); }
+function flush(){ if (PEND) render(); }
+function render(light){
   syncControls();
   if (!M) return;
-  const O = opt(), i0 = S0(a), i1 = ME[b], months = b - a + 1, R = {};
-  KEYS.forEach(k => { const r = simulate(M, k, i0, i1, k === 'R' ? 'none' : 'rule', O); R[k] = {r, m: metrics(M, r, i0, i1)}; });
+  if (!light){ clearTimeout(LATER); PEND = false; }
+  const O = opt(), i0 = S0(a), i1 = ME[b], months = b - a + 1, rk = [i0, i1, JSON.stringify(O)].join('|');
+  let R = RES && RKEY === rk ? RES.R : null;                 // 只換方案時，四個組合不用重算
+  if (!R){ R = {}; KEYS.forEach(k => { const r = simulate(M, k, i0, i1, k === 'R' ? 'none' : 'rule', O); R[k] = {r, m: metrics(M, r, i0, i1)}; }); RKEY = rk; }
   RES = {i0, i1, R, short: months < 12};
   const m = R[cur].m, short = months < 12, dur = months >= 12 ? `${Math.floor(months/12)} 年${months%12 ? ' ' + months%12 + ' 個月' : ''}` : `${months} 個月`;
   $('btTitle').textContent = `三方案回測：${NAMES[cur]}${short ? '累積報酬 ' + pct(m.total) : '年化報酬 ' + pct(m.cagr)}，${m.mdd < 0 ? '最大回撤 ' + pct(m.mdd,1) : '期間內沒有出現回撤'}`.replace(/([A-C])(累|年)/,'$1 $2');
@@ -1154,7 +1186,12 @@ function render(){
     + (dc ? '' : t('年化波動度', (m.vol*100).toFixed(1) + '%', `只持有 0050：${(R.R.m.vol*100).toFixed(1)}%`, false));
   $('bt_chartTitle').textContent = (dc ? '扣除新投入資金後的報酬走勢，起點 100' : '期初投入 100 元的累積價值') + `（${M.dates[i0].replace(/-/g,'/')} 至 ${M.dates[i1].replace(/-/g,'/')}，每日數值）`;
   $('bt_dca').hidden = !dc; if (dc) drawDca(short);
-  drawChart(); drawTables(short); drawImpact(i0, i1, short); drawExtra(i0, i1, short);
+  const hi = m.cost > 3 && O.minFee > 1;                      // 低消把報酬吃掉一大塊時提醒
+  $('bt_costHint').hidden = !hi;
+  if (hi) $('bt_costHint').textContent = `提醒：以目前的金額計算，交易成本占${MON > 0 ? '累計投入' : '期初資產'}的 ${m.cost.toFixed(1)}%，主要來自每筆 ${O.minFee} 元的手續費低消。金額較小時，實際上多半用零股或定期定額下單，可以到「回測假設」把每筆最低手續費改成 1 元再看結果。`;
+  drawChart(); drawTables(short);
+  HEAVY.forEach(id => $(id).classList.toggle('bt-wait', !!light));
+  if (!light){ drawImpact(i0, i1, short); drawExtra(i0, i1, short); }
   const PROXY = M.proxies, st = M.dates[i0], px = Object.keys(PROXY).filter(tk => M.listed[tk] > st && Object.values(M.params.schemes[cur]).some(v => tk in v[1]));
   $('bt_proxyNote').innerHTML = px.length ? ` 目前的區間與方案有 ${px.length} 檔 ETF 在掛牌前用同類資產接續，屬於模擬：` + px.map(tk => `${tk}（${M.listed[tk].slice(0,7).replace('-','/')} 掛牌，之前用 ${PROXY[tk]}）`).join('、') + '。' : ' 目前的區間內，這個方案用到的 ETF 都已掛牌，沒有使用替代資料。';
 }
@@ -1169,7 +1206,7 @@ function syncOpts(){
 }
 // 從理想化逐項加上目前的假設，看每一項對報酬的影響
 function drawImpact(i0, i1, short){
-  const mode = 'rule', val = o => { const m = metrics(M, simulate(M, cur, i0, i1, mode, o), i0, i1); return short ? m.total : m.cagr; };
+  const mode = 'rule', val = o => { const m = mOf(cur, i0, i1, mode, o); return short ? m.total : m.cagr; };
   const steps = [['台幣現金改用' + (OPT.cash === 'hist' ? '歷年實際利率' : '固定 1.5%'), {cash: OPT.cash}],
     ['買賣價差（滑價）', {slip: OPT.slip}], ['每筆最低手續費', {minFee: OPT.minFee}],
     [OPT.div === 'cash' ? '配息留在台幣現金' : OPT.div === 'tr' ? '配息當天再投入' : '配息入帳後才買回（含買回的手續費）', {div: OPT.div, lag: OPT.lag}],
@@ -1267,9 +1304,10 @@ function drawDca(short){
     + row('累計投入' + un, d => [nt(d.inv), false]) + row('期末資產' + un, d => [nt(d.end), false])
     + row('累積損益' + un, d => [(d.gain < 0 ? '−' : '+') + nt(Math.abs(d.gain)), d.gain < 0])
     + row(nw ? '損益占投入' : '損益占累計投入', d => [pct(d.ret, nw && Math.abs(d.ret) >= 1 ? 0 : 1), d.ret < 0])
-    + row(nw ? '年化報酬<br><small>資金加權</small>' : '年化報酬（資金加權）', d => [short ? '—' : pct(d.irr, nw ? 1 : 2), !short && d.irr < 0]) + '</tbody>';
+    + row(nw ? '年化報酬<br><small>資金加權</small>' : '年化報酬（資金加權）', d => [short ? '—' : pct(d.irr, nw ? 1 : 2), !short && d.irr < 0])
+    + row(nw ? '最深帳面虧損' : '最深的帳面虧損（占當時累計投入）', d => d.uw > -0.0005 ? ['不曾低於本金', false] : [`${pct(d.uw,1)}<br><small>${(nw ? M.dates[d.uwAt].slice(0,7) : M.dates[d.uwAt]).replace(/-/g,'/')}</small>`, true]) + '</tbody>';
   $('bt_dcaTitle').textContent = `定期定額結果：期初 ${money(amt())}，每月底再投入 ${money(MON)}`;
-  $('bt_dcaNote').textContent = '每月的新資金在當月最後一個交易日收盤買進，優先補低於目標權重的資產，所以需要賣出再平衡的次數會變少；手續費低消比照券商定期定額以 1 元計，不到 100 元的零碎單會併到其他標的。資金加權年化報酬把每一筆錢投入的時間算進去，等於這些錢放在固定年利率的帳戶要多少利率才會得到同樣的期末資產；後期才投入的錢還沒有時間成長，所以「損益占累計投入」會比上方的累積報酬小。';
+  $('bt_dcaNote').textContent = '每月的新資金在當月最後一個交易日收盤買進，優先補低於目標權重的資產，所以需要賣出再平衡的次數會變少；手續費低消比照券商定期定額以 1 元計，低消超過買進金額 1% 的零碎單會併到其他標的。資金加權年化報酬把每一筆錢投入的時間算進去，等於這些錢放在固定年利率的帳戶要多少利率才會得到同樣的期末資產；後期才投入的錢還沒有時間成長，所以「損益占累計投入」會比上方的累積報酬小。最深的帳面虧損是資產金額低於累計投入本金最多的那一天，代表過程中帳面上最難熬的時候。還沒買回的小額配息會在月底跟新資金一起買。';
   drawDcaChart();
 }
 function drawDcaChart(){
@@ -1317,11 +1355,11 @@ function drawExtra(i0, i1, short){
   const O = opt(), evs = EVENTS.filter(e => e.a <= NM - MIN);
   let h = '<thead><tr><th>事件</th>' + KEYS.map(k => `<th class="${k===cur?'sel':''}">${HEAD(k)}</th>`).join('') + '</tr></thead><tbody>';
   evs.forEach(e => { const s0 = S0(e.a), s1 = ME[e.b];
-    h += `<tr><td>${e.name}</td>` + KEYS.map(k => { const m = metrics(M, simulate(M, k, s0, s1, k === 'R' ? 'none' : 'rule', O), s0, s1); return `<td class="${k===cur?'sel':''}${k==='R'?' ref':''}${cls(m.mdd)}">${pct(m.mdd,1)}</td>`; }).join('') + '</tr>'; });
+    h += `<tr><td>${e.name}</td>` + KEYS.map(k => { const m = mOf(k, s0, s1, k === 'R' ? 'none' : 'rule', O); return `<td class="${k===cur?'sel':''}${k==='R'?' ref':''}${cls(m.mdd)}">${pct(m.mdd,1)}</td>`; }).join('') + '</tr>'; });
   $('btEv').innerHTML = h + '</tbody>'; $('btEvBox').hidden = !evs.length;
   const modes = [['rule','半年檢視、超出門檻才調整'],['annual','每年 12 月底固定調整'],['none','買進後不調整']];
   h = `<thead><tr><th>方式</th><th>${short ? '累積報酬' : '年化報酬'}</th><th>最大回撤</th><th>調整次數</th><th>交易成本</th></tr></thead><tbody>`;
-  modes.forEach(([md, name], q) => { const m = metrics(M, simulate(M, cur, i0, i1, md, O), i0, i1), v = short ? m.total : m.cagr;
+  modes.forEach(([md, name], q) => { const m = md === 'rule' ? RES.R[cur].m : mOf(cur, i0, i1, md, O), v = short ? m.total : m.cagr;
     h += `<tr><td>${name}</td><td class="${q===0?'sel':''}${cls(v)}">${pct(v)}</td><td class="${q===0?'sel':''}${cls(m.mdd)}">${pct(m.mdd,1)}</td><td class="${q===0?'sel':''}">${m.n} 次</td><td class="${q===0?'sel':''}">${m.cost.toFixed(2)}%</td></tr>`; });
   $('btReb').innerHTML = h + '</tbody>';
   $('btRebTitle').textContent = `${NAMES[cur]}：三種再平衡方式比較（同一區間）`;
@@ -1347,7 +1385,7 @@ function start(D){
   if (evs.length){ set('gEvList', evs.map(e => e.name.replace(/^\d{4} /, '')).join('、')); set('gEvN', evs.length + ' 個'); }
   syncOpts(); render();
 }
-const setOpt = ch => { OPT = {...OPT, ...ch}; syncOpts(); render(); };
+const setOpt = ch => { OPT = {...OPT, ...ch}; syncOpts(); renderSoon(0); };
 $('bt_modeSeg').addEventListener('click', e => { const t = e.target.closest('button'); if (t){ e.preventDefault(); setOpt({...(t.dataset.m === 'real' ? REAL : IDEAL)}); } });
 $('bt_oDiv').addEventListener('change', e => setOpt({div: e.target.value}));
 $('bt_oLag').addEventListener('change', e => setOpt({lag: +e.target.value}));
@@ -1360,7 +1398,7 @@ $('bt_oNhi').addEventListener('change', e => setOpt({nhi: e.target.checked}));
 const monEl = $('bt_mon'), MON_MAX = 1e7;
 const setMon = (v, keep) => { MON = Math.max(0, Math.min(MON_MAX, Math.round(v) || 0)); if (!keep) monEl.value = commas(MON);
   document.querySelectorAll('#bt_monQ button').forEach(x => x.setAttribute('aria-pressed', +x.dataset.v === MON));
-  $('bt_monHint').textContent = v > MON_MAX ? '超過上限，以 1,000 萬元計算。' : $('bt_monHint').dataset.base; $('bt_monHint').classList.toggle('bad', v > MON_MAX); render(); };
+  $('bt_monHint').textContent = v > MON_MAX ? '超過上限，以 1,000 萬元計算。' : $('bt_monHint').dataset.base; $('bt_monHint').classList.toggle('bad', v > MON_MAX); renderSoon(keep ? 160 : 0); };
 monEl.addEventListener('input', () => { const pos = monEl.selectionStart == null ? monEl.value.length : monEl.selectionStart, before = monEl.value.slice(0, pos).replace(/\D/g,'').length;
   const digits = monEl.value.split('.')[0].replace(/\D/g,'').replace(/^0+(?=\d)/,'').slice(0, 9), out = commas(digits); monEl.value = out;
   let i = 0, q = 0; while (i < out.length && q < before){ if (/\d/.test(out[i])) q++; i++; } try { monEl.setSelectionRange(i, i); } catch (e) {}
@@ -1372,12 +1410,13 @@ $('bt_monQ').addEventListener('click', e => { const t = e.target.closest('button
 const fromSel = () => [(+$('bt_y0').value - Y0) * 12 + (+$('bt_m0').value - 1), (+$('bt_y1').value - Y0) * 12 + (+$('bt_m1').value - 1)];
 ['bt_y0','bt_m0'].forEach(id => $(id).addEventListener('change', () => { const [na, nb] = fromSel(); setRange(na, nb, 'a'); }));
 ['bt_y1','bt_m1'].forEach(id => $(id).addEventListener('change', () => { const [na, nb] = fromSel(); setRange(na, nb, 'b'); }));
-$('bt_r0').addEventListener('input', () => setRange(Math.min(+$('bt_r0').value, NM - MIN), b, 'a'));
-$('bt_r1').addEventListener('input', () => setRange(a, Math.max(+$('bt_r1').value, MIN - 1), 'b'));
+$('bt_r0').addEventListener('input', () => setRange(Math.min(+$('bt_r0').value, NM - MIN), b, 'drag-a'));
+$('bt_r1').addEventListener('input', () => setRange(a, Math.max(+$('bt_r1').value, MIN - 1), 'drag-b'));
+['bt_r0','bt_r1'].forEach(id => $(id).addEventListener('change', () => render()));
 ['bt_presets','bt_events'].forEach(id => $(id).addEventListener('click', e => { const t = e.target.closest('button'); if (t) setRange(+t.dataset.a, +t.dataset.b, 'a'); }));
 window.addEventListener('scroll', () => { HIDE(); HIDE2(); }, {passive:true});
 document.addEventListener('pointerdown', e => { const id = e.target.id; if (id !== 'btHit') HIDE(id === 'btHit2'); if (id !== 'btHit2') HIDE2(id === 'btHit'); });   // 兩張圖共用提示框：點另一張圖時只收掉這張的標線
-return {start, render, drawChart(){ drawChart(); drawDcaChart(); }, exportTables, fail(msg){ $('btLoad').textContent = msg; }};
+return {start, render, flush, drawChart(){ drawChart(); drawDcaChart(); }, exportTables, fail(msg){ $('btLoad').textContent = msg; }};
 })();
 function renderBT(){ BTM.render(); }
 function drawBT(){ BTM.drawChart(); }
@@ -1600,6 +1639,7 @@ function tableData(t, name){
   return {name, head:[...t.querySelectorAll('thead th')].map(cellText), rows:[...t.querySelectorAll('tbody tr')].map(tr => [...tr.children].map(cellText))};
 }
 function sectionData(sec){
+  if (sec.id === 'sec-bt') BTM.flush();                       // 表格還在補算時先算完再輸出
   const d = {id:sec.id, title:'', tables:[], notes:[], lists:[]};
   if (sec.id === 'sec-tiles'){
     d.title = '關鍵指標（' + SCHEMES[cur].label + ' ' + SCHEMES[cur].tag + '）';
