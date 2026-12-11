@@ -35,10 +35,21 @@ for (const k of ['A','B','C','R']){
 { const x = run('B', 0, N, {...REAL, amount: 1e4}).m, y = run('B', 0, N, {...REAL, amount: 1e4, minFee: 1}).m, z = run('B', 0, N, {...REAL, amount: 1e4, monthly: 5000}).m;
   ok(x.cost > 10 && y.cost < 3 && y.cagr > x.cagr && z.cost < 1.5, `方案 B 投入 1 萬元：低消 20 元的成本 ${x.cost.toFixed(1)}%，低消 1 元 ${y.cost.toFixed(1)}%，加上每月 5 千元 ${z.cost.toFixed(2)}%`); }
 // 短區間與各種假設不應出現非數值
-for (const O of [REAL, IDEAL, {...REAL, amount: 1e4, monthly: 1000}, {...REAL, div: 'cash', tax: 0.28, monthly: 5000}])
+for (const O of [REAL, IDEAL, {...REAL, amount: 1e4, monthly: 1000}, {...REAL, div: 'cash', tax: 's28', monthly: 5000}])
   for (const [i0, i1] of [[N - 70, N], [Math.floor(N / 2), Math.floor(N / 2) + 400]]){
     const x = run('B', i0, i1, O).m; ok([x.total, x.vol, x.mdd, x.cost].every(isFinite), `區間 ${D.dates[i0]}～${D.dates[i1]} 的結果都是數字`);
   }
+
+// 股利所得稅：稅負依級距遞增；5% 級距是退稅；投入金額大到超過抵減上限時，稅負比例變高
+{ const tx = (code, amount) => run('B', 0, N, {...REAL, tax: code, amount}).m;
+  const t = ['c5','c12','c20','c30','c40'].map(c => tx(c, 1e6).taxPaid), none = tx('none', 1e6), sep = tx('s28', 1e6);
+  ok(t[0] < none.taxPaid && t.every((v, i) => i === 0 || v > t[i-1]) && sep.taxPaid > t[2] && sep.taxPaid < t[4], `稅費占期初資產：5% 級距 ${t[0].toFixed(2)}%、12% ${t[1].toFixed(2)}%、20% ${t[2].toFixed(2)}%、30% ${t[3].toFixed(2)}%、40% ${t[4].toFixed(2)}%、分離 ${sep.taxPaid.toFixed(2)}%、不計 ${none.taxPaid.toFixed(2)}%`);
+  const small = tx('c20', 1e6), big = tx('c20', 5e8);
+  ok(big.taxPaid > small.taxPaid * 1.2 && tx('c5', 5e8).taxPaid > 0, `20% 級距：投入 100 萬的稅費 ${small.taxPaid.toFixed(2)}%，投入 5 億（超過抵減上限）${big.taxPaid.toFixed(2)}%`); }
+// 現金利率：缺少最近一年時沿用前一年，結果應與直接填入同樣的數字相同
+{ const yrs = Object.keys(D.params.cash_rates).sort(), lastY = yrs[yrs.length - 1], keep = D.params.cash_rates[lastY], prev = D.params.cash_rates[yrs[yrs.length - 2]];
+  D.params.cash_rates[lastY] = prev; const want = run('A', 0, N, REAL).m.cagr; delete D.params.cash_rates[lastY]; const got = run('A', 0, N, REAL).m.cagr; D.params.cash_rates[lastY] = keep;
+  ok(got === want, `缺 ${lastY} 年利率時沿用前一年（方案 A 年化 ${(got*100).toFixed(3)}%）`); }
 
 // 3. 手機版引擎與重大事件
 ok(engineOf(read('docs/m/index.html')) === src, '手機版與電腦版的回測引擎相同');
