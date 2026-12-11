@@ -1,0 +1,167 @@
+"""瀏覽器操作檢查（本機用，不在 Actions 裡跑）。
+
+    pip install playwright && playwright install chromium
+    python tests/ui_smoke.py            # 電腦版 + 手機版 320／360／390 寬度
+
+會自己在 docs/ 開一個暫時的網頁伺服器，逐項操作回測區塊並檢查：沒有程式錯誤、頁面不會左右溢出、
+事件按鈕、定期定額、每月提領、回測假設、網址保存、輸出與逐步導覽都正常。有任何一項失敗就以非 0 結束。
+"""
+import functools
+import http.server
+import os
+import sys
+import threading
+
+from playwright.sync_api import sync_playwright
+
+DOCS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs")
+FAILS = []
+
+
+def check(cond, msg):
+    print(("通過 " if cond else "失敗 ") + msg)
+    if not cond:
+        FAILS.append(msg)
+
+
+def serve():
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a, **k):
+            pass
+
+    handler = functools.partial(Quiet, directory=DOCS)
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv, "http://127.0.0.1:%d" % srv.server_address[1]
+
+
+def run(browser, base, width, mobile):
+    tag = "手機 %d" % width if mobile else "電腦 %d" % width
+    ctx = browser.new_context(viewport={"width": width, "height": 850}, has_touch=mobile, is_mobile=mobile, accept_downloads=True)
+    pg = ctx.new_page()
+    errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
+    pg.add_init_script("try{localStorage.setItem('twalloc.settings.v1',JSON.stringify({theme:null,custom:'#e6efe9',fs:1,seen:true}))}catch(e){}")
+    url = base + ("/m/" if mobile else "/?desktop")
+    scheme = "#schemeRow" if mobile else "#schemeSeg"
+
+    def tab(name):
+        if mobile:
+            pg.tap('#mnav button[data-t="%s"]' % name)
+            pg.wait_for_timeout(250)
+
+    def overflow():
+        return pg.evaluate("document.documentElement.scrollWidth - innerWidth")
+
+    def title():
+        return pg.inner_text("#btTitle")
+
+    pg.goto(url)
+    pg.wait_for_timeout(1500)
+    if mobile:
+        check(pg.evaluate("document.querySelector('#mnav button[aria-current=page], #mnav button.on, #mnav button[aria-pressed=true]')?.dataset.t") == "home", tag + "：開啟時停在總覽")
+    check(pg.evaluate("document.querySelectorAll('#etfTable tbody tr').length") > 10 and "年" in pg.evaluate("document.querySelector('.etf-asof').textContent"), tag + "：ETF 表與整理日期")
+    tab("bt")
+    t0 = title()
+    check("年化報酬" in t0 and overflow() <= 0, tag + "：回測預設畫面（%s）" % t0)
+
+    # 重大事件與常用區間
+    n = pg.locator("#bt_events button").count()
+    seen = set()
+    for i in range(n):
+        pg.locator("#bt_events button").nth(i).click()
+        pg.wait_for_timeout(120)
+        seen.add(title())
+    check(n >= 5 and len(seen) == n and overflow() <= 0, tag + "：%d 個重大事件各有不同結果" % n)
+    pg.locator("#bt_presets button").first.click()
+    pg.wait_for_timeout(200)
+    check(title() == t0, tag + "：回到全部期間")
+
+    # 定期定額
+    pg.click('#bt_monQ button[data-v="10000"]')
+    pg.wait_for_timeout(350)
+    dca = pg.inner_text("#btDca")
+    check(not pg.evaluate("document.getElementById('bt_dca').hidden") and "累計投入" in dca and "帳面虧損" in dca and overflow() <= 0, tag + "：定期定額結果")
+    cols = pg.evaluate("document.querySelectorAll('#btDca thead th').length")
+    check(cols == (3 if width < 380 else 5), tag + "：結果表 %d 欄" % cols)
+
+    # 每月提領
+    pg.click('#bt_flowSeg button[data-f="out"]')
+    pg.fill("#bt_mon", "3000")                       # 一年 3.6%
+    pg.keyboard.press("Tab")
+    pg.wait_for_timeout(450)
+    wd = pg.inner_text("#btDca")
+    check("累計提領" in wd and "沒有領完" in wd and "3.6%" in pg.inner_text("#bt_rate") and "wd=3000" in pg.evaluate("location.hash"), tag + "：每月提領 3,000 元（沒有領完）")
+    pg.click('#bt_monQ button[data-v="100000"]')
+    pg.wait_for_timeout(350)
+    check("已領完" in pg.inner_text("#bt_tiles") and overflow() <= 0, tag + "：每月提領 10 萬會領完")
+
+    # 回測假設、方案與網址保存
+    pg.evaluate("document.getElementById('bt_asm').open = true")
+    pg.select_option("#bt_oTax", "c20")
+    pg.select_option("#bt_oBand", "2")
+    pg.click('#bt_monQ button[data-v="5000"]')
+    pg.click('%s button[data-s="C"]' % scheme)
+    pg.wait_for_timeout(400)
+    h, t1 = pg.evaluate("location.hash"), title()
+    check(all(k in h for k in ("s=C", "wd=5000", "tax=c20", "band=2")), tag + "：設定寫進網址（%s）" % h)
+    pg.reload()
+    pg.wait_for_timeout(1500)
+    tab("bt")
+    check(title() == t1 and pg.evaluate("location.hash") == h, tag + "：重新整理後結果相同")
+
+    # 輸出
+    pg.locator("#sec-bt .exp > button").scroll_into_view_if_needed()
+    pg.click("#sec-bt .exp > button")
+    with pg.expect_download() as d:
+        pg.click('#sec-bt .exp .menu button[data-f="md"]')
+    path = d.value.path()
+    md = open(path, encoding="utf-8").read()
+    check("每月提領的資產金額" in md and "累計提領" in md, tag + "：輸出包含提領的資料")
+
+    # 恢復預設
+    pg.click("#bt_reset")
+    pg.click('%s button[data-s="B"]' % scheme)
+    pg.wait_for_timeout(400)
+    check(title() == t0 and pg.evaluate("location.hash") == "", tag + "：恢復預設")
+
+    # 逐步導覽
+    pg.evaluate("document.querySelector('#btnGuide, [data-act=guide], #mGuide')?.click()")
+    pg.wait_for_timeout(300)
+    if not pg.evaluate("!!document.getElementById('btnTour').offsetParent"):
+        pg.evaluate("[...document.querySelectorAll('button')].find(b => /指引/.test(b.textContent))?.click()")
+        pg.wait_for_timeout(300)
+    pg.click("#btnTour")
+    pg.wait_for_timeout(500)
+    steps, bad = 0, 0
+    while steps < 30:
+        steps += 1
+        ok = pg.evaluate("(()=>{const p=document.getElementById('tourPop').getBoundingClientRect(),h=document.getElementById('tourHi').getBoundingClientRect();return p.top>=0&&p.bottom<=innerHeight+1&&p.left>=0&&p.right<=innerWidth+1&&h.width>10})()")
+        bad += 0 if ok else 1
+        last = pg.inner_text("#tourNext") == "完成"
+        pg.click("#tourNext")
+        pg.wait_for_timeout(450)
+        if last:
+            break
+    check(steps >= 10 and bad == 0, tag + "：逐步導覽 %d 步都在畫面內" % steps)
+    check(not errs and overflow() <= 0, tag + "：沒有程式錯誤" + ("" if not errs else "（%s）" % errs[:2]))
+    ctx.close()
+
+
+def main():
+    srv, base = serve()
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        run(b, base, 1280, False)
+        for w in (320, 360, 390):
+            run(b, base, w, True)
+        b.close()
+    srv.shutdown()
+    if FAILS:
+        sys.exit("\n%d 項失敗：\n- %s" % (len(FAILS), "\n- ".join(FAILS)))
+    print("\n全部通過")
+
+
+if __name__ == "__main__":
+    main()

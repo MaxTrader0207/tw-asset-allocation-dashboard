@@ -22,6 +22,7 @@ tests/
   test_engine.js       回測引擎的檢查：前端與後端的結果一致、定期定額的計算、手機版與電腦版同一份引擎
   test_yield.py        殖利率算法的檢查
   test_config.py       設定檔格式與維護提醒的檢查
+  ui_smoke.py          瀏覽器操作檢查（本機用）：電腦版與手機版三種寬度的回測操作、網址保存、輸出與導覽
   make_fixtures.py     產生假資料，沒有網路時用來測試後端流程
 .github/workflows/
   update.yml           排程更新資料：先跑檢查，通過才提交；失敗時開 Issue
@@ -55,6 +56,9 @@ tests/
 - **改方案權重或回測參數**：編輯 `config/backtest.json`，push 後會自動重跑後端。權重另外也寫在 `docs/index.html` 的 `ASSETS`（畫面顯示用）與 `DIVS`（配息試算用），三處要一起改。
 - **改前端**：編輯 `docs/index.html` 或 `frontend/` 裡的檔案後直接 push，`build.yml` 會自動重建 `docs/m/index.html` 並提交（之後記得 `git pull`）。想在本機先看手機版，執行 `python frontend/build_mobile.py`；`python frontend/build_mobile.py --check` 只檢查兩個版本有沒有同步。
 - **新增或修改重大事件**：編輯 `config/backtest.json` 的 `events`，每筆是 `name`、`from`、`to`（`YYYY-MM`，`to` 可寫 `latest` 表示到最新資料）與 `desc`。push 後後端會把清單寫進 `daily.json`，回測的按鈕、事件表與新手指引裡的事件名稱都會跟著更新，不用改程式。
+- **瀏覽器操作檢查**：`pip install playwright && playwright install chromium` 之後執行 `python tests/ui_smoke.py`，約一分鐘。它需要安裝瀏覽器，所以沒有放進 Actions，改前端後請在本機跑一次。
+- **主畫面圖示**：`docs/manifest.webmanifest` 與 `docs/icons/`，讓手機可以把網頁加到主畫面、以全螢幕開啟。沒有離線快取，資料一律即時讀取。
+- **測試失敗通知**：到 Actions 手動執行 Update dashboard data，把 `simulate_failure` 設為 true，會在檢查通過後故意失敗、不寫入資料，用來確認「資料自動更新失敗」的 Issue 與通知信；之後任何一次成功的更新會把它關閉。
 - **執行檢查**：`python tests/test_yield.py && python tests/test_config.py && node tests/test_engine.js`。兩個工作流程在提交前都會跑，沒過就不提交。
 - **ETF 有分割**：把「分割日: 分割後參考價」加到 `config/backtest.json` 的 `splits`。後端遇到單日漲跌超過四成而沒有登記的情況會停止，不會寫入錯的資料。
 - **本機執行後端**：`pip install -r backend/requirements.txt && python backend/update_data.py`
@@ -76,6 +80,7 @@ tests/
 
 - **區間**：可選起訖年月、常用區間或重大事件（清單在 `config/backtest.json` 的 `events`）。起始月從前一個月最後一個交易日的收盤價起算。
 - **每月再投入（定期定額）**：預設 0。填入金額後，先投入期初那一筆（預設跟頁面最上方的投入金額相同，可在回測區塊另外設定，只影響回測），之後每個月最後一個交易日收盤再投入，優先補低於目標權重的資產；手續費低消以 1 元計，不到 100 元的零碎單併到其他標的。走勢圖與績效指標改用扣除新資金後的時間加權報酬，另外列出累計投入、期末資產與資金加權年化報酬。
+- **每月提領**：把「每月再投入」切換成「提領」。月底先用當月入帳的配息支應，不夠的部分賣出高於目標權重的資產（賣出成本另計）；資產不夠時全部領完。提領金額固定，沒有隨物價調整。
 - **再平衡**：每年 6 月底與 12 月底檢視，超出門檻才調回目標權重。手續費 0.1425% 打六折，股票型與黃金 ETF 賣出課 0.1% 證交稅，債券 ETF 免稅。
 - **回測假設**（預設「貼近實際」，定義在 `docs/index.html` 的 `REAL` 與 `IDEAL`）：
   - 配息在除息後約 20 個交易日入帳，入帳後買回同一檔並付手續費（有每月再投入時，低消超過買回金額 1% 的小額配息留到月底跟新資金一起買）；也可改成留在台幣現金，或除息當天立即再投入。
@@ -111,8 +116,8 @@ tests/
 | `s` | 方案 A、B、C（預設 B） |
 | `amt` | 頁面最上方的投入金額 |
 | `from`、`to` | 起訖年月 `YYYY-MM`；省略 `to` 表示到最新資料 |
-| `init`、`mon` | 回測的期初投入與每月再投入（元） |
-| `div`、`lag`、`minFee`、`slip`、`tax`、`share`、`nhi`、`cash` | 與「貼近實際」不同的假設 |
+| `init`、`mon`、`wd` | 回測的期初投入、每月再投入、每月提領（元；`mon` 與 `wd` 擇一） |
+| `div`、`lag`、`minFee`、`slip`、`tax`、`share`、`nhi`、`cash`、`band` | 與「貼近實際」不同的假設；`band` 是再平衡門檻的倍數 |
 
 - 台幣現金的歷年利率在 `config/backtest.json` 的 `cash_rates`；新的一年還沒登記時，前端沿用最近一年的利率，補上後自動改用新數字。
 

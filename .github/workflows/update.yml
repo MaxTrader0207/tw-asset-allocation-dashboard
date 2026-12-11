@@ -11,6 +11,10 @@ on:
         description: "結果與前次差距過大時仍然寫入（true / false）"
         required: false
         default: "false"
+      simulate_failure:
+        description: "測試失敗通知：檢查通過後故意失敗、不寫入資料（true / false）"
+        required: false
+        default: "false"
   push:
     branches: [main]
     paths:
@@ -40,6 +44,11 @@ jobs:
         run: pip install -r backend/requirements.txt
       - name: Check calculations
         run: python tests/test_yield.py && python tests/test_config.py
+      - name: Simulated failure (notification test)
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.simulate_failure == 'true'
+        run: |
+          echo "這是手動觸發的失敗通知測試，沒有抓資料，也沒有寫入任何檔案。"
+          exit 1
       - name: Update data
         env:
           FINMIND_TOKEN: ${{ secrets.FINMIND_TOKEN }}

@@ -30,6 +30,8 @@ def main():
     s, n = re.subn(r"<script>\nif \(/\^https\?:\$/\.test\(location\.protocol\) && !/\[\?&\]desktop.*?</script>\n", "", s, flags=re.S)
     assert n == 1, "redirect block not found"
     rep("const DATA_URL = 'data/data.json';", "const DATA_URL = '../data/data.json';")
+    for f in ("manifest.webmanifest", "icons/icon-192.png", "icons/apple-touch-icon.png"):
+        rep('href="%s"' % f, 'href="../%s"' % f)
     rep('<a href="m/">手機版</a>', '<a href="../?desktop">電腦版</a>')
     for a, b in [("滑鼠移到色塊上可看金額", "點一下色塊可看金額"), ("滑鼠移到色塊上會顯示金額", "點一下色塊會顯示金額"),
                  ("滑鼠移到走勢圖上可看各月數值", "點一下走勢圖可看各月數值")]:

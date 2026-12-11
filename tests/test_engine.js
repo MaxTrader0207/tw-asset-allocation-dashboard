@@ -51,6 +51,23 @@ for (const O of [REAL, IDEAL, {...REAL, amount: 1e4, monthly: 1000}, {...REAL, d
   D.params.cash_rates[lastY] = prev; const want = run('A', 0, N, REAL).m.cagr; delete D.params.cash_rates[lastY]; const got = run('A', 0, N, REAL).m.cagr; D.params.cash_rates[lastY] = keep;
   ok(got === want, `缺 ${lastY} 年利率時沿用前一年（方案 A 年化 ${(got*100).toFixed(3)}%）`); }
 
+// 每月提領：金額對得起來；提領越多期末越少；領太多會領完，之後資產是 0
+{ const w = amt => run('B', 0, N, {...REAL, monthly: -amt}), base = run('B', 0, N, REAL).m, a4 = w(3333), a20 = w(30000), tiny = run('B', 0, N, {...IDEAL, monthly: -1e-6});
+  const d4 = a4.m.dca, d20 = a20.m.dca;
+  ok(d4.out && d4.depletedAt === null && Math.abs(d4.wd - 3333 * d4.times) < 1 && d4.end > 0 && a4.r.V.every(v => v >= 0), `每月領 3,333 元：${d4.times} 次共 ${Math.round(d4.wd)} 元，期末 ${Math.round(d4.end)} 元`);
+  ok(d20.depletedAt !== null && d20.end < 1 && d20.wd > 1e6 * 0.9 && a20.r.V[a20.r.V.length - 1] < 1e-6 && a20.r.eq.every(isFinite), `每月領 30,000 元：${D.dates[d20.depletedAt]} 領完，共領 ${Math.round(d20.wd)} 元`);
+  ok(Math.abs(a4.m.cagr - base.cagr) < 0.01 && Math.abs(d4.irr - base.cagr) < 0.02, `提領不影響時間加權報酬太多：${(a4.m.cagr*100).toFixed(2)}% 對 ${(base.cagr*100).toFixed(2)}%，資金加權 ${(d4.irr*100).toFixed(2)}%`);
+  ok(Math.abs(tiny.m.cagr - run('B', 0, N, IDEAL).m.cagr) < 1e-6, '提領趨近 0 時與單筆相同');
+  // 提領不能讓淨值憑空跳動：每天的變動都該在市場的正常範圍內，資產變化也要對得上提領金額
+  let worst = 0, gap = 0;
+  for (const amt of [3333, 8000, 30000]) for (const k of ['A','B','C','R']){ const x = run(k, 0, N, {...REAL, monthly: -amt}).r, at = new Map(x.flows);
+    for (let i = 1; i < x.eq.length; i++){ worst = Math.max(worst, Math.abs(x.eq[i] / x.eq[i-1] - 1));
+      const f = at.get(i); if (f !== undefined && x.V[i-1] > 1e-9) gap = Math.max(gap, Math.abs((x.V[i] - f) / x.V[i-1] - 1 - (x.eq[i] / x.eq[i-1] - 1))); } }
+  ok(worst < 0.2 && gap < 1e-9, `提領期間淨值單日最大變動 ${(worst*100).toFixed(1)}%`); }
+// 再平衡門檻：越嚴格調整越多次
+{ const nOf = band => run('B', 0, N, {...REAL, band}).m.n, n = [0.6, 1, 2].map(nOf);
+  ok(n[0] >= n[1] && n[1] >= n[2] && n[0] > n[2] && nOf(1) === run('B', 0, N, REAL).m.n, `再平衡次數：嚴格 ${n[0]}、標準 ${n[1]}、寬鬆 ${n[2]}`); }
+
 // 3. 手機版引擎與重大事件
 ok(engineOf(read('docs/m/index.html')) === src, '手機版與電腦版的回測引擎相同');
 const ym = /^\d{4}-(0[1-9]|1[0-2])$/;
