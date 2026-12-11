@@ -2,8 +2,9 @@ name: Update dashboard data
 
 on:
   schedule:
-    # 週一至週五 13:20 UTC（台北時間 21:20），台股收盤資料與前一晚美股資料都已公布
-    - cron: "20 13 * * 1-5"
+    # 週一至週五 22:15 UTC（台北時間週二至週六清晨 06:15）：前一個台股交易日的收盤資料已公布，
+    # 美股也已收盤；選離峰時段是因為 GitHub 的排程在尖峰時段常延遲數小時
+    - cron: "15 22 * * 1-5"
   workflow_dispatch:
     inputs:
       force:
