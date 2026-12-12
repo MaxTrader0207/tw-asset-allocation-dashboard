@@ -2,9 +2,12 @@ name: Update dashboard data
 
 on:
   schedule:
-    # 週一至週五 22:15 UTC（台北時間週二至週六清晨 06:15）：前一個台股交易日的收盤資料已公布，
-    # 美股也已收盤；選離峰時段是因為 GitHub 的排程在尖峰時段常延遲數小時
+    # 主要時間：週一至週五 22:15 UTC（台北時間週二至週六清晨 06:15）。前一個台股交易日的收盤資料已公布，美股也已收盤。
+    # GitHub 的排程不保證準時，延遲數小時或整次略過都發生過，所以再排兩個備援時間；
+    # 當天已經成功更新過時，備援的那幾次會在 gate 這一關直接結束，不會重複抓資料或提交。
     - cron: "15 22 * * 1-5"
+    - cron: "40 23 * * 1-5"   # 備援一：台北時間 07:40
+    - cron: "10 4 * * 2-6"    # 備援二：台北時間 12:10
   workflow_dispatch:
     inputs:
       force:
@@ -32,7 +35,28 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # 排程觸發時先看今天（台北時間）是不是已經更新過；手動執行與 push 一律照跑
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: check
+        run: |
+          today=$(TZ=Asia/Taipei date +%F)
+          last=$(jq -r '.updated_at // "" | .[0:10]' docs/data/data.json 2>/dev/null || true)
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$last" = "$today" ]; then
+            echo "今天（$today）已經更新過，這次排程不用再跑。"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
   update:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

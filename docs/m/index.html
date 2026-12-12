@@ -1712,7 +1712,7 @@ renderGold();
    回測與殖利率由 backend/update_data.py 產生，寫在 data/data.json。
    讀不到檔案時（例如直接用檔案總管開啟）沿用上面內建的數字。 */
 const DATA_URL = '../data/data.json';
-/* 後端在週二到週六清晨各更新一次，正常情況下兩次更新最久相隔三天（週六到週二）。
+/* 後端在週二到週六清晨各更新一次（另有上午與中午兩個備援時間），正常情況下兩次更新最久相隔三天（週六到週二）。
    超過 100 小時沒有成功更新，代表自動更新連續失敗，在頁首提醒數字可能不是最新。 */
 const STALE_HOURS = 100;
 function checkStale(u){
