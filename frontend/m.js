@@ -132,7 +132,9 @@
   // 每次開啟網址都從「總覽」開始，不記住上次停留的分頁
   try { sessionStorage.removeItem('twalloc.tab'); } catch(e){}
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-  setTab('home');
-  window.addEventListener('pageshow', e => { if (e.persisted) setTab('home'); });
+  // 一律先顯示總覽；只有網址帶著回測設定（分享的連結或調整過的書籤）時，直接開回測分頁
+  const btLink = () => /(^|[#&])(from|to|init|mon|wd|grow|div|lag|minFee|slip|tax|share|nhi|cash|band)=/.test(location.hash);
+  setTab(btLink() ? 'bt' : 'home');
+  window.addEventListener('pageshow', e => { if (e.persisted) setTab(btLink() ? 'bt' : 'home'); });
   window.addEventListener('resize', () => { fitLabels(); });
 })();

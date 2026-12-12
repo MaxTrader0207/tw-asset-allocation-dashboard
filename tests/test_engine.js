@@ -64,6 +64,11 @@ for (const O of [REAL, IDEAL, {...REAL, amount: 1e4, monthly: 1000}, {...REAL, d
     for (let i = 1; i < x.eq.length; i++){ worst = Math.max(worst, Math.abs(x.eq[i] / x.eq[i-1] - 1));
       const f = at.get(i); if (f !== undefined && x.V[i-1] > 1e-9) gap = Math.max(gap, Math.abs((x.V[i] - f) / x.V[i-1] - 1 - (x.eq[i] / x.eq[i-1] - 1))); } }
   ok(worst < 0.2 && gap < 1e-9, `提領期間淨值單日最大變動 ${(worst*100).toFixed(1)}%`); }
+// 每月金額逐年調整：第 k 次的金額是 基本金額 ×（1 + 比例）^(k ÷ 12 取整數)；不調整時與原本相同
+{ const g = 0.03, x = run('B', 0, N, {...REAL, monthly: 10000, grow: g}).r, y = run('B', 0, N, {...REAL, monthly: -3000, grow: g}), z = run('B', 0, N, {...REAL, monthly: 10000, grow: 0}), z0 = run('B', 0, N, {...REAL, monthly: 10000});
+  const okIn = x.flows.every((f, k) => Math.abs(f[1] * x.unit - 10000 * Math.pow(1 + g, Math.floor(k / 12))) < 1e-6);
+  const okOut = y.m.dca.depletedAt !== null || y.r.flows.every((f, k) => Math.abs(-f[1] * y.r.unit - 3000 * Math.pow(1 + g, Math.floor(k / 12))) < 1e-6);
+  ok(okIn && okOut && z.m.dca.end === z0.m.dca.end && x.invested > z.r.invested, `每年調高 3%：最後一次投入 ${Math.round(x.flows[x.flows.length-1][1] * x.unit)} 元，累計投入 ${Math.round(x.invested * x.unit)} 元（不調整是 ${Math.round(z.r.invested * z.r.unit)} 元）`); }
 // 再平衡門檻：越嚴格調整越多次
 { const nOf = band => run('B', 0, N, {...REAL, band}).m.n, n = [0.6, 1, 2].map(nOf);
   ok(n[0] >= n[1] && n[1] >= n[2] && n[0] > n[2] && nOf(1) === run('B', 0, N, REAL).m.n, `再平衡次數：嚴格 ${n[0]}、標準 ${n[1]}、寬鬆 ${n[2]}`); }

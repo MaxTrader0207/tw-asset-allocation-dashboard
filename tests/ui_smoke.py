@@ -93,6 +93,19 @@ def run(browser, base, width, mobile):
     pg.wait_for_timeout(450)
     wd = pg.inner_text("#btDca")
     check("累計提領" in wd and "沒有領完" in wd and "3.6%" in pg.inner_text("#bt_rate") and "wd=3000" in pg.evaluate("location.hash"), tag + "：每月提領 3,000 元（沒有領完）")
+    # 每年調高與換起始年月的統計
+    end0 = pg.evaluate("document.querySelector('#btDca tbody tr:nth-child(3)').innerText")
+    pg.select_option("#bt_grow", "0.03")
+    pg.wait_for_timeout(400)
+    end1 = pg.evaluate("document.querySelector('#btDca tbody tr:nth-child(3)').innerText")
+    check(end0 != end1 and "每年調高 3%" in pg.inner_text("#bt_rate") and "grow=0.03" in pg.evaluate("location.hash"), tag + "：提領金額每年調高 3%")
+    pg.click("#bt_survBtn")
+    pg.wait_for_function("document.querySelectorAll('#btSurv tbody tr').length === 3", timeout=60000)
+    surv = pg.inner_text("#btSurv")
+    check("5 年" in surv and "15 年" in surv and "%" in surv and overflow() <= 0, tag + "：不同起始年月的統計")
+    pg.select_option("#bt_grow", "0")
+    pg.wait_for_timeout(400)
+    check(pg.evaluate("document.querySelectorAll('#btSurv tbody tr').length") == 0 and pg.is_visible("#bt_survBtn"), tag + "：設定改變後統計需要重新計算")
     pg.click('#bt_monQ button[data-v="100000"]')
     pg.wait_for_timeout(350)
     check("已領完" in pg.inner_text("#bt_tiles") and overflow() <= 0, tag + "：每月提領 10 萬會領完")
@@ -108,7 +121,8 @@ def run(browser, base, width, mobile):
     check(all(k in h for k in ("s=C", "wd=5000", "tax=c20", "band=2")), tag + "：設定寫進網址（%s）" % h)
     pg.reload()
     pg.wait_for_timeout(1500)
-    tab("bt")
+    if mobile:
+        check(pg.is_visible("#btTitle"), tag + "：網址帶回測設定時直接開回測分頁")
     check(title() == t1 and pg.evaluate("location.hash") == h, tag + "：重新整理後結果相同")
 
     # 輸出
