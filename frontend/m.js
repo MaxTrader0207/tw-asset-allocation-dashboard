@@ -102,7 +102,7 @@
   /* 逐步導覽（手機版步驟） */
   TOUR.length = 0;
   [['#topbar .in','頂端列','「指引」可以隨時再開這份說明；「設定」可換背景顏色與字型大小；「輸出」可一次輸出全部資料。',1],
-   ['#schemeRow','切換方案','點選方案 A、B 或 C，所有分頁的內容都會切換到該方案。這一列會固定在畫面上方。',1],
+   ['#schemeRow','切換方案','點選方案 A、B 或 C，所有分頁的內容都會切換到該方案；第四個按鈕可以建立自己的配置。這一列會固定在畫面上方。',1],
    ['#mnav','底部分頁','內容分成五個分頁：總覽、回測、標的、試算、更多。點一下就能切換。',1],
    ['#sec-ctl','填金額','輸入打算配置的新台幣金額，配置明細與配息試算會換算成實際金額。台積電權重用來估算集中度。'],
    ['#sec-tiles','關鍵指標','摘要目前方案的股票比重、台幣與美元資產，以及台積電估計占比。超過 20% 會出現黃色警示。'],
@@ -135,6 +135,8 @@
   // 一律先顯示總覽；只有網址帶著回測設定（分享的連結或調整過的書籤）時，直接開回測分頁
   const btLink = () => /(^|[#&])(from|to|init|mon|wd|wdp|grow|div|lag|minFee|slip|tax|share|nhi|cash|band)=/.test(location.hash);
   setTab(btLink() ? 'bt' : 'home');
+  // 選了自訂配置：編輯欄位在總覽分頁，切過去並捲到那裡
+  document.addEventListener('cw-open', () => { setTab('home'); setTimeout(() => { const b = $('cwBox'); if (b && !b.hidden) b.scrollIntoView({block:'center'}); }, 60); });
   window.addEventListener('pageshow', e => { if (e.persisted) setTab(btLink() ? 'bt' : 'home'); });
   window.addEventListener('resize', () => { fitLabels(); });
 })();

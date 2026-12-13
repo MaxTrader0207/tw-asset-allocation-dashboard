@@ -151,3 +151,9 @@ html.m body{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px));overflow
 .m li.only-m{display:list-item !important}
 .m p.only-m{display:block !important}
 .m tr.only-m{display:table-row !important}
+
+/* 自訂配置：手機上方案列有四個按鈕，文字縮短在 m.js 處理；編輯欄位兩欄排列 */
+.m .cw-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.m .cw-grid input{min-height:40px;font-size:16px}
+.m .cw-row select{width:100%;min-height:40px;font-size:16px}
+.m #schemeRow .seg button{font-size:calc(12.5px*var(--fs,1));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

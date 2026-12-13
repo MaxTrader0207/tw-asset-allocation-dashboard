@@ -390,21 +390,50 @@ def load_etf():
     return {"as_of": e["as_of"], "stale_days": int(e.get("stale_days", 100)), "rows": [{k: r[k] for k in keys} for r in rows]}
 
 
-def upcoming_ex(tickers):
-    """證交所的除權息預告表：回傳 {代號: 除息日}。只是頁面上的提示，抓不到就略過，不影響其他資料。"""
-    out = {}
+def _roc_date(text):
+    """民國日期轉成 YYYY-MM-DD：接受 1151216、115/12/16、115年12月16日；不是日期就回傳 None。"""
+    t = str(text).strip()
+    m = re.match(r"^(\d{3})(\d{2})(\d{2})$", t) or re.match(r"^(\d{2,3})[/.\-年](\d{1,2})[/.\-月](\d{1,2})日?$", t)
+    if not m:
+        return None
     try:
-        import requests
-        r = requests.get("https://openapi.twse.com.tw/v1/exchangeReport/TWT48U_ALL", timeout=20, headers={"Accept": "application/json"})
-        r.raise_for_status()
-        for x in r.json():
-            code, d = str(x.get("Code", "")).strip(), str(x.get("Date", "")).strip()
-            if code in tickers and "息" in str(x.get("Exdividend", "")) and re.match(r"^\d{7}$", d):
-                iso = "%04d-%s-%s" % (int(d[:3]) + 1911, d[3:5], d[5:7])
-                dt.date.fromisoformat(iso)
-                out[code] = min(iso, out.get(code, iso))
-    except Exception as e:                                # noqa: BLE001
-        print("除權息預告表沒有取得（%s），略過即將除息的標記" % e)
+        d = dt.date(int(m.group(1)) + 1911, int(m.group(2)), int(m.group(3)))
+    except ValueError:
+        return None
+    return d.isoformat() if 2020 <= d.year <= 2100 else None
+
+
+def _notice_rows(url, tickers):
+    """讀一張除權息預告表，挑出指定代號的除息日。兩個交易所的欄位名稱不同，所以不看欄位名稱：
+    一筆資料裡有哪個值等於代號、哪個值是民國日期、有沒有「息」字，就夠判斷。"""
+    import requests
+    r = requests.get(url, timeout=20, headers={"Accept": "application/json", "User-Agent": "Mozilla/5.0 (tw-asset-allocation-dashboard)"})
+    r.raise_for_status()
+    rows = r.json()
+    found = {}
+    for x in rows if isinstance(rows, list) else []:
+        vals = [str(v).strip() for v in x.values()]
+        code = next((v for v in vals if v in tickers), None)
+        if not code or not any("息" in v for v in vals):
+            continue
+        dates = [d for d in (_roc_date(v) for v in vals) if d]
+        if dates:
+            found[code] = min(dates + [found.get(code, "9999")])
+    return found, (len(rows) if isinstance(rows, list) else 0), (list(rows[0].keys()) if isinstance(rows, list) and rows else [])
+
+
+def upcoming_ex(tickers):
+    """證交所（上市）與櫃買中心（上櫃，債券 ETF 在這裡）的除權息預告表：回傳 {代號: 除息日}。
+    只是頁面上的提示，任何一邊抓不到就略過那一邊，不影響其他資料。"""
+    out = {}
+    for name, url in (("證交所", "https://openapi.twse.com.tw/v1/exchangeReport/TWT48U_ALL"),
+                      ("櫃買中心", "https://www.tpex.org.tw/openapi/v1/tpex_exright_prepost")):
+        try:
+            found, n, keys = _notice_rows(url, tickers)
+            out.update(found)
+            print("%s除權息預告表：%d 筆，符合 %d 檔；欄位 %s" % (name, n, len(found), "、".join(keys[:6])))
+        except Exception as e:                            # noqa: BLE001
+            print("%s的除權息預告表沒有取得（%s），略過" % (name, e))
     return out
 
 

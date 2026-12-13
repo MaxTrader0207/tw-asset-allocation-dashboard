@@ -79,6 +79,15 @@ for (const O of [REAL, IDEAL, {...REAL, amount: 1e4, monthly: 1000}, {...REAL, d
 { const nOf = band => run('B', 0, N, {...REAL, band}).m.n, n = [0.6, 1, 2].map(nOf);
   ok(n[0] >= n[1] && n[1] >= n[2] && n[0] > n[2] && nOf(1) === run('B', 0, N, REAL).m.n, `再平衡次數：嚴格 ${n[0]}、標準 ${n[1]}、寬鬆 ${n[2]}`); }
 
+// 自訂配置：權重與方案 B 相同、標的也比照 B 時，結果要跟 B 完全一樣；改了權重就不同；零權重的類別可以省略
+{ const S = D.params.schemes, mk = (base, w) => { const x = {}; Object.keys(S[base]).forEach((cls, i) => { if (w[i] > 0) x[cls] = [w[i], S[base][cls][1]]; }); return x; };
+  const wB = Object.keys(S.B).map(c => S.B[c][0]); S.X = mk('B', wB);
+  const b = run('B', 0, N, REAL).m, x = run('X', 0, N, REAL).m;
+  S.X = mk('C', [0, 60, 40, 0, 0, 0, 0]); const y = run('X', 0, N, REAL), y2 = run('X', 0, N, {...REAL, monthly: 10000});
+  delete S.X;
+  ok(x.cagr === b.cagr && x.mdd === b.mdd && x.n === b.n, `自訂配置用方案 B 的權重：年化 ${(x.cagr*100).toFixed(2)}%，與方案 B 相同`);
+  ok(isFinite(y.m.cagr) && y.m.cagr !== b.cagr && y.r.eq.every(v => v > 0 && isFinite(v)) && y2.m.dca.end > 0, `自訂配置（市值型 60%、海外股 40%）：年化 ${(y.m.cagr*100).toFixed(2)}%、最大回撤 ${(y.m.mdd*100).toFixed(1)}%`); }
+
 // 3. 手機版引擎與重大事件
 ok(engineOf(read('docs/m/index.html')) === src, '手機版與電腦版的回測引擎相同');
 const ym = /^\d{4}-(0[1-9]|1[0-2])$/;

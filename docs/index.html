@@ -59,6 +59,15 @@ p.official{margin:2px 0 8px;font-size:calc(13px*var(--fs,1));color:var(--ink2);l
 input[type=number],input.num{font:inherit;font-size:calc(14px*var(--fs,1));padding:7px 10px;width:150px;border:1px solid var(--border);
   border-radius:8px;background:var(--surface);color:var(--ink);font-variant-numeric:tabular-nums}
 input.narrow{width:84px}
+.cw{flex:1 1 100%;min-width:0;padding-top:12px;border-top:1px solid var(--border)}
+.cw-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px 14px;margin:4px 0 10px}
+.cw-grid label{display:flex;flex-direction:column;gap:3px;margin:0}
+.cw-grid span{display:flex;align-items:center;gap:6px;font-size:calc(12.5px*var(--fs,1));color:var(--ink)}
+.cw-grid input{width:100%}
+.cw-row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.cw-row label{margin:0}
+.cw-row select{padding:7px 8px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:inherit;font:inherit;font-size:calc(13px*var(--fs,1));max-width:100%}
+.cw .fhint{max-width:none}
 .fhint{display:block;margin-top:4px;font-size:calc(12px*var(--fs,1));color:var(--ink2);max-width:230px;line-height:1.45}
 .fhint.bad{color:#c62828;color:light-dark(#c62828,#ff8a80);font-weight:600}
 input.bad{border-color:#c62828!important;border-color:light-dark(#c62828,#ff8a80)!important}
@@ -219,6 +228,8 @@ input[type=color]{width:28px;height:24px;padding:0;border:1px solid var(--border
 .bt-dca small{display:block;font-size:calc(11.5px*var(--fs,1));color:var(--ink2);margin-top:4px;line-height:1.5}
 .bt-dca small.bad{color:#b71c1c}
 .bt-wait{opacity:.45;transition:opacity .1s}
+.bt-bars{min-height:0}
+.bt-bars svg{display:block;width:100%;height:auto}
 .bt-costhint{margin:8px 0 0;padding:8px 10px;border-radius:8px;background:#fff8e1;color:#7a4f01;border:1px solid #f0d58a}
 .bt-legend i.dots{background:repeating-linear-gradient(90deg,var(--ink2) 0 2px,transparent 2px 5px)}
 #btDca td:first-child,#btDca th:first-child{white-space:normal}
@@ -279,6 +290,19 @@ table.btt tr.tot td{font-weight:650;border-top:2px solid var(--axis)}
   #btSum th:first-child,#btSum td:first-child,#btReb th:first-child,#btReb td:first-child{white-space:normal;min-width:4.6em}
 }
 @media print{.bt-slider,.bt-pgroup,.bt-ctl,.bt-dca,.bt-share{display:none}}
+/* 一頁式報告：平常不顯示；列印時只印這一塊，固定用白底深色字，不受畫面主題影響 */
+#btReport{display:none;--ink:#111;--ink2:#555;--grid:#ddd;--axis:#999;--surface:#fff;--wash:#f3f3f3;--border:#ccc;--accent:#1a5fb4;--accent-wash:#e8f0fb;--other:#9aa0a6;--fs:1;color:#111;background:#fff;font-size:9.5pt;line-height:1.45}
+#btReport h1{font-size:15pt;margin:0 0 2pt} #btReport h2{font-size:10pt;margin:6pt 0 2pt;padding-bottom:2pt;border-bottom:1px solid #999}
+#btReport p{margin:2pt 0} #btReport .rp-meta{color:#555;font-size:8.5pt}
+#btReport table{width:100%;border-collapse:collapse;font-size:8pt} #btReport th,#btReport td{border:1px solid #ccc;padding:1.2pt 4pt;text-align:right;vertical-align:top;white-space:normal} #btReport th:first-child,#btReport td:first-child{text-align:left}
+#btReport th{background:#f3f3f3} #btReport td.sel,#btReport th.sel{background:#e8f0fb;font-weight:600} #btReport .neg{color:#b71c1c}
+#btReport .rp-kv td{text-align:left} #btReport .rp-kv td:first-child{width:22%;background:#f3f3f3;font-weight:600}
+#btReport .rp-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:4pt} #btReport .rp-tiles div{border:1px solid #ccc;border-radius:4pt;padding:3pt 5pt} #btReport .rp-tiles b{display:block;font-size:12pt} #btReport .rp-tiles span{color:#555;font-size:8pt}
+#btReport .rp-chart svg{display:block;width:100%;height:auto;max-height:50mm} #btReport .rp-leg{font-size:8pt;color:#555}
+#btReport .rp-foot{margin-top:6pt;padding-top:3pt;border-top:1px solid #999;font-size:7.5pt;color:#555} #btReport .rp-foot a{color:#555;word-break:break-all}
+#btReport small{font-size:.9em;color:#555}
+@media print{ body.print-report>*:not(#btReport){display:none !important} body.print-report #btReport{display:block} body.print-report{background:#fff !important} }
+@page{size:A4;margin:10mm}
 @media (max-width:520px){#btDca th:first-child,#btDca td:first-child{min-width:4.6em}}
 </style>
 </head>
@@ -312,6 +336,15 @@ table.btt tr.tot td{font-weight:650;border-top:2px solid var(--axis)}
     <label for="tsm">市值型 ETF 的台積電權重（%）</label>
     <input type="number" id="tsm" class="narrow" min="10" max="80" step="0.1" value="59.6" inputmode="decimal" aria-describedby="tsmHint">
     <small class="fhint" id="tsmHint" data-base="可輸入 10%～80%">可輸入 10%～80%</small>
+  </div>
+  <div class="cw" id="cwBox" hidden>
+    <label>自訂配置：七類資產的權重（%），合計要等於 100</label>
+    <div class="cw-grid" id="cwGrid"></div>
+    <div class="cw-row"><label for="cwBase">各類資產用的標的比照</label>
+      <select id="cwBase"><option value="A">方案 A（高股息 00713、短債 00719B、公債 7–10 年）</option><option value="B">方案 B（高股息 00713＋00878、短債 00719B、公債 7–10 年）</option><option value="C">方案 C（高股息 00878＋0056、短債 00865B、公債 20 年以上）</option></select>
+      <button type="button" class="btn" id="cwFix" hidden>按比例調整成 100%</button><button type="button" class="btn" id="cwDel">移除自訂配置</button></div>
+    <small class="fhint" id="cwSum" role="status"></small>
+    <small class="fhint">自訂配置會跟三個方案並列在配置比較、配置明細、配息試算與回測裡。它存在這個瀏覽器，選用時也會寫進網址，方便分享。這只是試算工具，權重怎麼設由你自己判斷。</small>
   </div>
 </section>
 
@@ -395,7 +428,7 @@ table.btt tr.tot td{font-weight:650;border-top:2px solid var(--axis)}
     <div class="tablewrap"><table id="btImpact" class="btt"></table></div>
     <p class="bt-small" id="bt_impNote"></p>
   </details>
-  <div class="bt-share"><button type="button" id="bt_copy">複製這組設定的連結</button><button type="button" id="bt_reset">恢復預設</button><span id="bt_shareMsg" role="status">目前的區間、金額與假設會記在網址裡，可以加入書籤或傳給別人。</span></div>
+  <div class="bt-share"><button type="button" id="bt_copy">複製這組設定的連結</button><button type="button" id="bt_report">輸出一頁報告（PDF）</button><button type="button" id="bt_reset">恢復預設</button><span id="bt_shareMsg" role="status">目前的區間、金額與假設會記在網址裡，可以加入書籤或傳給別人。</span></div>
 
   <div class="bt-tiles" id="bt_tiles"></div>
   <p class="bt-small bt-costhint" id="bt_costHint" role="status" hidden></p>
@@ -406,6 +439,9 @@ table.btt tr.tot td{font-weight:650;border-top:2px solid var(--axis)}
     <h3 class="bt-h3" id="bt_dcaTitle">定期定額結果</h3>
     <div class="chartbox" id="btChart2"></div>
     <div class="bt-legend" id="bt_legend2"></div>
+    <h3 class="bt-h3" id="bt_barsTitle">期末資產比較</h3>
+    <div class="chartbox bt-bars" id="btBars"></div>
+    <div class="bt-legend" id="bt_legend3"></div>
     <div class="tablewrap"><table id="btDca" class="btt"></table></div>
     <p class="bt-small" id="bt_dcaNote"></p>
     <div id="bt_surv" hidden>
@@ -548,6 +584,7 @@ table.btt tr.tot td{font-weight:650;border-top:2px solid var(--axis)}
   <h3 id="g-ctl">二、三個輸入欄位</h3>
   <table><thead><tr><th>欄位</th><th>作用</th><th>會影響哪些區塊</th></tr></thead><tbody>
     <tr><td>檢視方案</td><td>切換目前檢視的方案</td><td>全頁，包含回測與配息試算</td></tr>
+    <tr><td>自訂配置</td><td>「檢視方案」的第四個按鈕。第一次點會從目前的方案複製一份，下方出現七類資產的權重欄位，可以自己調整；合計等於 100% 才會套用，「按比例調整成 100%」可以自動補齊。每一類資產用哪些標的，比照你選的方案 A、B 或 C</td><td>全頁。自訂配置會跟三個方案並列在配置比較、配置明細、配息試算與回測。它存在這個瀏覽器裡，選用時也寫進網址；「移除自訂配置」可以刪掉</td></tr>
     <tr><td>投入金額</td><td>把權重換算成金額。可輸入 1 萬到 10 億元的整數<span class="only-d">；鍵盤上、下方向鍵每次加減 1 萬元</span></td><td>配置明細、配息試算、配置比較圖的提示框，以及回測（影響最低手續費的比重，和配息是否達到補充保費門檻）</td></tr>
     <tr><td>市值型 ETF 的台積電權重</td><td>估算整體資產裡台積電占多少。可輸入 10% 到 80%</td><td>關鍵指標的「台積電估計占比」。預設 59.6% 是 0050 在 2026 年 12 月 7 日的數字，之後可以自己更新</td></tr>
   </tbody></table>
@@ -563,6 +600,8 @@ table.btt tr.tot td{font-weight:650;border-top:2px solid var(--axis)}
     <tr><td>重大事件</td><td><span id="gEvList">金融海嘯、升息年等近年的重大事件</span>。點選後按鈕下方會顯示這段期間發生了什麼事；選完還可以再用選單或拉桿微調</td></tr>
   </tbody></table>
   <p>區間最短 3 個月，選得太短時另一端會自動調整並顯示提示。不滿一年時不顯示年化報酬與夏普值，只看累積報酬。</p>
+  <p><b>自訂配置</b></p>
+  <p>在「檢視方案」選「自訂配置」後，回測會多一個組合，跟三個方案與 0050 並列比較（走勢圖、績效比較、各年度報酬、重大事件、定期定額與提領的結果都會有）。手機上欄位放不下時，表格只顯示目前檢視的組合與 0050。</p>
   <p><b>2. 每月再投入（定期定額）</b></p>
   <p>重大事件按鈕下方有「期初投入」與「每月再投入」兩個欄位。期初投入預設跟頁面最上方的投入金額相同，在這裡改只影響回測，不會動到配置明細與配息試算；右邊出現「改回與最上方相同」可以還原。每月再投入預設是 0，也就是只在期初投入一筆。填入金額（或點 5,000 到 100,000 的按鈕）後，回測會改成：先投入期初那一筆，之後每個月最後一個交易日再投入這筆錢，並優先買進低於目標權重的資產，所以需要賣出再平衡的次數會變少。想模擬純粹的定期定額，把期初投入也填成跟每月金額一樣即可。旁邊的「每年調整」可以讓每月金額每滿一年調高 1% 到 10%，模擬投入金額跟著調薪成長。期初投入的範圍是 1,000 元到 10 億元，每月再投入的上限是 1,000 萬元。</p>
   <p>啟用後畫面會多一個「定期定額結果」：資產金額與累計投入本金的走勢圖，以及累計投入、期末資產、累積損益與資金加權年化報酬的比較表。原本的走勢圖、績效比較與各年度報酬則改用「扣除新投入資金後」的報酬率（時間加權），這樣才能跟單筆投入或其他方案公平比較。兩種報酬的差別見「名詞說明」。</p>
@@ -587,7 +626,7 @@ table.btt tr.tot td{font-weight:650;border-top:2px solid var(--axis)}
   <table><thead><tr><th>位置</th><th>內容</th><th>閱讀重點</th></tr></thead><tbody>
     <tr><td>四張指標卡</td><td>累積報酬、年化報酬、最大回撤、年化波動度</td><td>每張卡下方附只持有 0050 的對照數字。有每月再投入時改成期末資產、累積損益、資金加權年化報酬與最大回撤</td></tr>
     <tr><td>成本提醒</td><td>交易成本超過 3% 時才出現</td><td>投入金額較小時，每筆 20 元的手續費低消會吃掉不少報酬；提醒你可以到回測假設把最低手續費改成 1 元（零股或定期定額的收費方式）再比較</td></tr>
-    <tr><td>走勢圖</td><td>期初投入 100 元的每日淨值</td><td>藍線是目前檢視的方案，灰線是其他兩個方案，虛線是只持有 0050；淡紅色底帶是目前方案最大回撤發生的期間。<span class="only-d">滑鼠移上去</span><span class="only-m">點一下</span>可看當天四條線的數值。區間較長時縱軸會改用對數刻度</td></tr>
+    <tr><td>走勢圖</td><td>期初投入 100 元的每日淨值</td><td>藍線是目前檢視的方案，灰線是其他方案，虛線是只持有 0050；淡紅色底帶是目前方案最大回撤發生的期間。<span class="only-d">滑鼠移上去</span><span class="only-m">點一下</span>可看當天四條線的數值。區間較長時縱軸會改用對數刻度</td></tr>
     <tr><td>定期定額結果</td><td>有每月再投入時才出現</td><td>走勢圖的點線是累計投入的本金，實線高於點線的部分就是獲利；下方表格列出四個組合的累計投入、期末資產、累積損益、資金加權年化報酬，以及過程中最深的帳面虧損</td></tr>
     <tr><td>區間內的績效比較</td><td>三個方案與 0050 並列</td><td>除了報酬與回撤，還有回撤期間（高點到低點的日期）、回到前高花了幾個月、再平衡次數、交易成本、領到的配息與配息的稅費；後四項都是占期初資產的比例（有每月再投入時是占累計投入金額）</td></tr>
     <tr><td>各年度報酬</td><td>只列區間內的年度</td><td>負數以紅字標示；頭尾不滿一年時會標出月份或日期</td></tr>
@@ -794,12 +833,37 @@ function expo(s){
   return {stock:w(1)+w(2)+w(3), tw:w(1)+w(2), twd:w(1)+w(2)+w(4), usd:w(3)+w(5)+w(6), gold:w(7), tsmc:w(2)*tsmW()};
 }
 
-function renderSeg(){
-  const ex = $('schemeSeg').querySelectorAll('button');
-  if (ex.length){ ex.forEach(b => b.setAttribute('aria-pressed', b.dataset.s===cur)); return; }
-  $('schemeSeg').innerHTML = Object.keys(SCHEMES).map(s =>
-    `<button type="button" data-s="${s}" aria-pressed="${s===cur}">${SCHEMES[s].label} ${SCHEMES[s].tag}</button>`).join('');
+/* 自訂配置（代號 X）：使用者自己設定七類資產的權重，每一類用哪些標的比照方案 A、B 或 C（base）。
+   建立後會像第四個方案一樣出現在配置比較、配置明細、配息試算與回測裡；存在瀏覽器裡，選用時也會寫進網址。 */
+const CW_KEY = 'twalloc.custom.v1'; let CUSTOM = null;
+function cwValid(c){ return !!c && ['A','B','C'].includes(c.base) && Array.isArray(c.w) && c.w.length === ASSETS.length && c.w.every(v => typeof v === 'number' && isFinite(v) && v >= 0 && v <= 100) && Math.abs(c.w.reduce((t, v) => t + v, 0) - 100) < 0.011; }
+function cwParse(t){ const m = /^([ABC]):([\d.,]+)$/.exec(t || ''); if (!m) return null; const c = {base: m[1], w: m[2].split(',').map(Number)}; return cwValid(c) ? c : null; }
+function cwBuild(){
+  if (!cwValid(CUSTOM)) CUSTOM = null;
+  if (!CUSTOM){ delete SCHEMES.X; delete DIVS.X; ASSETS.forEach(a => { delete a.w.X; }); if (cur === 'X') cur = 'B'; }
+  else { SCHEMES.X = {label: '自訂', tag: '你的配置'}; ASSETS.forEach((a, i) => { a.w.X = CUSTOM.w[i]; });
+    const b = DIVS[CUSTOM.base]; DIVS.X = b.map(r => { const cls = b.filter(q => q[0] === r[0]).reduce((t, q) => t + q[3], 0); return [r[0], r[1], r[2], +(CUSTOM.w[r[0] - 1] * r[3] / cls).toFixed(2)]; }).filter(r => r[3] > 0); }
+  try { CUSTOM ? localStorage.setItem(CW_KEY, JSON.stringify(CUSTOM)) : localStorage.removeItem(CW_KEY); } catch (e) {}
+  BTM.setCustom(CUSTOM);
 }
+const baseOf = s => s === 'X' && CUSTOM ? CUSTOM.base : s;          // 標的對照用：自訂配置看它比照的方案
+function renderSeg(){
+  const sm = innerWidth < 600;                       // 窄螢幕放四個按鈕，文字要縮短
+  $('schemeSeg').innerHTML = ['A','B','C'].map(s => `<button type="button" data-s="${s}" aria-pressed="${s===cur}" aria-label="${SCHEMES[s].label} ${SCHEMES[s].tag}">${sm ? s + ' ' + SCHEMES[s].tag : SCHEMES[s].label + ' ' + SCHEMES[s].tag}</button>`).join('')
+    + `<button type="button" data-s="X" aria-pressed="${cur==='X'}" aria-label="自訂配置">${CUSTOM ? (sm ? '自訂' : '自訂 你的配置') : (sm ? '＋自訂' : '＋ 自訂配置')}</button>`;
+  renderCw();
+}
+function renderCw(){
+  const box = $('cwBox'); box.hidden = cur !== 'X' || !CUSTOM; if (box.hidden) return;
+  if (!box.contains(document.activeElement) || document.activeElement.tagName === 'BUTTON'){
+    $('cwGrid').innerHTML = ASSETS.map((a, i) => `<label><span><i class="sw" style="background:var(--s${a.k})"></i>${a.short}</span><input type="number" class="narrow" data-i="${i}" min="0" max="100" step="1" inputmode="decimal" value="${CUSTOM.w[i]}" aria-label="${a.short}的權重（%）"></label>`).join('');
+    $('cwBase').value = CUSTOM.base; cwStatus(); }
+}
+function cwRead(){ return [...document.querySelectorAll('#cwGrid input')].map(e => { const v = parseFloat(e.value); return isFinite(v) ? Math.max(0, Math.min(100, Math.round(v * 10) / 10)) : 0; }); }
+function cwStatus(){ const w = cwRead(), sum = Math.round(w.reduce((t, v) => t + v, 0) * 10) / 10, ok = Math.abs(sum - 100) < 0.011, el = $('cwSum');
+  el.textContent = ok ? '合計 100%，已套用。' : `目前合計 ${sum}%，${sum < 100 ? '還差 ' + (Math.round((100 - sum) * 10) / 10) : '超過 ' + (Math.round((sum - 100) * 10) / 10)}%；合計等於 100% 才會套用，下面的數字暫時還是上一次的配置。`;
+  el.classList.toggle('bad', !ok); $('cwFix').hidden = ok || sum <= 0; return ok ? w : null; }
+function cwApply(){ const w = cwStatus(); if (!w) return; CUSTOM = {base: $('cwBase').value, w}; cwBuild(); renderAll(); }
 function renderTiles(){
   const e = expo(cur), over = e.tsmc > 20;
   const t = [
@@ -838,17 +902,17 @@ function renderAlloc(){
     const b = band(x.w[cur]);
     h += `<tr><td><i class="sw" style="background:var(--s${x.k})"></i>${esc(x.name)}</td>` +
       ss.map(s => `<td class="n ${s===cur?'sel':''}">${pct(x.w[s])}</td>`).join('') +
-      `<td class="n">${money(a * x.w[cur] / 100)}</td><td class="n">${pct(b[0],b[0]%1?2:0)} – ${pct(b[1],b[1]%1?2:0)}</td></tr>`;
+      `<td class="n">${money(a * x.w[cur] / 100)}</td><td class="n">${x.w[cur] > 0 ? pct(b[0],b[0]%1?2:0) + ' – ' + pct(b[1],b[1]%1?2:0) : '—'}</td></tr>`;
   });
   h += '<tr class="total"><td>合計</td>' + ss.map(s => `<td class="n ${s===cur?'sel':''}">${pct(ASSETS.reduce((t,x)=>t+x.w[s],0))}</td>`).join('') +
     `<td class="n">${money(a)}</td><td></td></tr></tbody>`;
   $('allocTable').innerHTML = h;
 }
 function renderInst(){
-  $('instTitle').textContent = `標的對照：${SCHEMES[cur].label}適用 ${INST.filter(r => r[3].includes(cur)).length} 項`;
+  $('instTitle').textContent = `標的對照：${SCHEMES[cur].label}適用 ${INST.filter(r => r[3].includes(baseOf(cur))).length} 項` + (cur === 'X' ? `（標的比照${SCHEMES[baseOf(cur)].label}）` : '');
   let h = '<thead><tr><th>資產類別</th><th>標的</th><th>屬性</th><th>適用方案</th><th>注意事項</th></tr></thead><tbody>';
   INST.forEach(r => {
-    const on = r[3].includes(cur);
+    const on = r[3].includes(baseOf(cur));
     h += `<tr${on?'':' class="muted"'}><td>${esc(r[0])}</td><td><b>${esc(r[1])}</b></td><td>${esc(r[2])}</td><td>` +
       r[3].split('').map(s => `<span class="tag ${s===cur?'hit':''}">${s}</span>`).join('') + `</td><td>${esc(r[4])}</td></tr>`;
   });
@@ -1024,7 +1088,8 @@ function setup(D){
 }
 const S0 = k => k === 0 ? 0 : ME[k-1];          // 第 k 個月的起點：前一個月最後一個交易日收盤（第 0 個月是回測起始日）
 const MIN = 3;                                  // 區間至少 3 個月
-const NAMES = {A:'方案 A', B:'方案 B', C:'方案 C', R:'只持有 0050'}, KEYS = ['A','B','C','R'];
+const NAMES = {A:'方案 A', B:'方案 B', C:'方案 C', X:'自訂配置', R:'只持有 0050'}, SHORT = k => k === 'R' ? '0050' : k === 'X' ? '自訂' : k;
+let KEYS = ['A','B','C','R'], CUSTOMBT = null;       // 有自訂配置時 KEYS 是 A、B、C、X、R
 let MON = 0;                                    // 每月再投入或提領的金額（元）
 let FLOW = 'in';                                // 'in' 每月再投入｜'out' 每月提領
 let GROW = 0;                                   // 每月金額每年調高的比例
@@ -1041,9 +1106,10 @@ const growTxt = () => !pctOn() && MON > 0 && GROW > 0 ? `，每年調高 ${+(GRO
 const pctTxt = () => +(WPCT * 100).toFixed(1) + '%';
 const wdTxt = () => pctOn() ? `提領當時資產的 ${pctTxt()} ÷ 12（一年約 ${pctTxt()}）` : `提領 ${money(MON)}${growTxt()}`;
 const wan = v => { const x = Math.abs(v), sg = v < 0 ? '−' : ''; return x >= 1e8 ? sg + (x / 1e8).toFixed(2) + ' 億元' : sg + (x / 1e4).toLocaleString('zh-TW', {minimumFractionDigits: x < 1e6 ? 1 : 0, maximumFractionDigits: x < 1e6 ? 1 : 0}) + ' 萬元'; };
-const narrow = () => innerWidth < 600, HEAD = k => narrow() ? (k === 'R' ? '0050' : k) : NAMES[k];
+let WIDE = false;                               // 產生報告時暫時當成寬螢幕，表格與圖表用完整的版面
+const narrow = () => !WIDE && innerWidth < 600, HEAD = k => narrow() ? SHORT(k) : NAMES[k];
 // 寬度不到 380 的手機放不下四欄：績效比較與定期定額／提領結果只留目前方案與 0050，其他方案切換後再看
-const tight = () => innerWidth < 380, COLS = () => tight() ? [cur, 'R'] : KEYS;
+const tight = () => !WIDE && innerWidth < (KEYS.length > 4 ? 480 : 380), COLS = () => tight() ? [cur, 'R'] : KEYS, COLS5 = () => KEYS.length > 4 ? COLS() : KEYS;   // 年度與事件表平常放得下四欄，多了自訂配置才需要縮
 let TIGHT = null;
 // 重大事件：清單在 config/backtest.json 的 events，由後端寫進 daily.json；新增事件只要改設定檔。
 // from、to 是 [年, 月]；資料裡沒有 events 時，事件按鈕與事件表會隱藏
@@ -1116,6 +1182,7 @@ const ymStr = i => { const [y, m] = ym(i); return y + '-' + String(m).padStart(2
 function stateQuery(){
   const q = new URLSearchParams();
   if (cur !== 'B') q.set('s', cur);
+  if (cur === 'X' && CUSTOM) q.set('x', CUSTOM.base + ':' + CUSTOM.w.join(','));
   if (amt() !== LIM.amt.def) q.set('amt', amt());
   if (a > 0) q.set('from', ymStr(a)); if (b < NM - 1) q.set('to', ymStr(b));
   if (BT_AMT != null) q.set('init', BT_AMT); if (pctOn()) q.set('wdp', WPCT); else { if (MON) q.set(FLOW === 'out' ? 'wd' : 'mon', MON); if (MON && GROW) q.set('grow', GROW); }
@@ -1129,6 +1196,7 @@ function readHash(){
   const q = new URLSearchParams((location.hash || '').replace(/^#/, '')); let outer = false;
   const int = (k, lo, hi) => { const v = q.get(k); return v != null && /^\d{1,10}$/.test(v) && +v >= lo && +v <= hi ? +v : null; };
   const idx = k => { const v = q.get(k); return v && /^\d{4}-(0[1-9]|1[0-2])$/.test(v) ? (+v.slice(0,4) - Y0) * 12 + (+v.slice(5,7) - 1) : null; };
+  const cx = cwParse(q.get('x')); if (cx){ CUSTOM = cx; cwBuild(); outer = true; }                    // 連結帶著自訂配置：以連結為準
   if (SCHEMES[q.get('s')] && q.get('s') !== cur){ cur = q.get('s'); outer = true; }
   const top = int('amt', LIM.amt.min, LIM.amt.max); if (top != null && top !== amt()){ $('amt').value = commas(top); showNum('amt'); outer = true; }
   let na = idx('from'), nb = idx('to'); na = na == null ? 0 : Math.max(0, Math.min(NM - 1, na)); nb = nb == null ? NM - 1 : Math.max(0, Math.min(NM - 1, nb));
@@ -1153,8 +1221,8 @@ function render(light){
   if (!R){ R = {}; KEYS.forEach(k => { const r = simulate(M, k, i0, i1, k === 'R' ? 'none' : 'rule', O); R[k] = {r, m: metrics(M, r, i0, i1)}; }); RKEY = rk; }
   RES = {i0, i1, R, short: months < 12}; TIGHT = tight();
   const m = R[cur].m, short = months < 12, dur = months >= 12 ? `${Math.floor(months/12)} 年${months%12 ? ' ' + months%12 + ' 個月' : ''}` : `${months} 個月`;
-  $('btTitle').textContent = `三方案回測：${NAMES[cur]}${short ? '累積報酬 ' + pct(m.total) : '年化報酬 ' + pct(m.cagr)}，${m.mdd < 0 ? '最大回撤 ' + pct(m.mdd,1) : '期間內沒有出現回撤'}`.replace(/([A-C])(累|年)/,'$1 $2');
-  if (m.dca && m.dca.out && m.dca.depletedAt !== null) $('btTitle').textContent = `三方案回測：${NAMES[cur]}每月提領 ${money(MON)}，資產在 ${M.dates[m.dca.depletedAt].replace(/-/g,'/')} 領完`.replace(/([A-C])(每)/,'$1 $2');
+  $('btTitle').textContent = `${KEYS.length > 4 ? '回測' : '三方案回測'}：${NAMES[cur]} ${short ? '累積報酬 ' + pct(m.total) : '年化報酬 ' + pct(m.cagr)}，${m.mdd < 0 ? '最大回撤 ' + pct(m.mdd,1) : '期間內沒有出現回撤'}`;
+  if (m.dca && m.dca.out && m.dca.depletedAt !== null) $('btTitle').textContent = `${KEYS.length > 4 ? '回測' : '三方案回測'}：${NAMES[cur]} 每月提領 ${money(MON)}，資產在 ${M.dates[m.dca.depletedAt].replace(/-/g,'/')} 領完`;
   const dc = m.dca, span = `${lab(a)}初到 ${lab(b)}${i1 === N ? '（' + M.dates[N].replace(/-/g,'/') + '）' : '底'}，共 ${dur}。`;
   const od = dc && dc.out, ymd = i => M.dates[i].replace(/-/g,'/');
   $('btPeriod').textContent = od
@@ -1230,14 +1298,14 @@ function drawTables(short){
     + row('配息的稅費', m => m.taxPaid < -0.005 ? '退 ' + (-m.taxPaid).toFixed(2) + '%' : m.taxPaid.toFixed(2) + '%') + '</tbody>';
   $('bt_ddNote').textContent = (tight() ? '螢幕較窄，這張表與定期定額、提領的結果表只顯示目前方案與 0050；切換方案或把手機橫放可以看其他方案。' : '') + (FLOW === 'out' && flowOn() ? '有每月提領時，這張表的報酬、波動與回撤都用不受提領影響的報酬率計算（時間加權）；實際金額看上方的「每月提領結果」。資產領完之後淨值不再變動，領完的組合其年化報酬與波動會被拉低，不適合拿來比較。' : MON > 0 ? '有每月再投入時，這張表的報酬、波動與回撤都用扣除新投入資金後的報酬率計算（時間加權），方便跟單筆投入與其他方案比較；實際金額看上方的「定期定額結果」。' : '') + '回撤期間是從高點那一天到低點那一天；回到前高是從高點算起，回到同一水準大約花了幾個月。交易成本、領到的配息與稅費都是占' + (MON > 0 && FLOW === 'in' ? '累計投入金額' : '期初資產') + '的比例；掛牌前用美國 ETF 接續的期間，配息已內含在價格裡，不會列在「領到的配息」。';
   // 各年度：以前一年最後一個交易日（或區間起點）為基準
-  let html = '<thead><tr><th>年度</th>' + KEYS.map(k => `<th class="${k===cur?'sel':''}">${HEAD(k)}</th>`).join('') + '</tr></thead><tbody>', partial = false, s = i0;
+  let html = '<thead><tr><th>年度</th>' + COLS5().map(k => `<th class="${k===cur?'sel':''}">${HEAD(k)}</th>`).join('') + '</tr></thead><tbody>', partial = false, s = i0;
   for (let i = i0 + 1; i <= i1; i++){
     if (i !== i1 && M.dates[i+1].slice(0,4) === M.dates[i].slice(0,4)) continue;
     const y = M.dates[i].slice(0,4), ms = s === 0 ? 1 : (+M.dates[s].slice(5,7) % 12) + 1, me = +M.dates[i].slice(5,7);
     const full = ms === 1 && me === 12 && (i !== N || +M.dates[N].slice(8,10) >= 28);
     if (!full) partial = true;
     const tag = full ? '' : (i === N && ms === 1 ? `（至 ${me}/${+M.dates[N].slice(8,10)}）` : `（${ms}–${me} 月）`);
-    html += `<tr><td>${y}${narrow() && tag ? '<br><small style="color:var(--ink2)">' + tag.slice(1,-1) + '</small>' : tag}</td>` + KEYS.map(k => { const eq = R[k].r.eq, v = eq[i-i0] / (s === i0 ? 100 : eq[s-i0]) - 1; return `<td class="${k===cur?'sel':''}${k==='R'?' ref':''}${cls(v)}">${pct(v)}</td>`; }).join('') + '</tr>';
+    html += `<tr><td>${y}${narrow() && tag ? '<br><small style="color:var(--ink2)">' + tag.slice(1,-1) + '</small>' : tag}</td>` + COLS5().map(k => { const eq = R[k].r.eq, v = eq[i-i0] / (s === i0 ? 100 : eq[s-i0]) - 1; return `<td class="${k===cur?'sel':''}${k==='R'?' ref':''}${cls(v)}">${pct(v)}</td>`; }).join('') + '</tr>';
     s = i;
   }
   $('btYear').innerHTML = html + '</tbody>';
@@ -1265,16 +1333,16 @@ function drawChart(){
   const stepP = Math.max(1, Math.ceil(n / 1400));      // 點太多時抽樣畫線（保留最後一點），提示框仍用每日數字
   const path = k => { const eq = R[k].r.eq; let d = ''; for (let i = 0; i <= n; i += stepP) d += (i?'L':'M') + X(i).toFixed(1) + ' ' + Y(eq[i]).toFixed(1); if (n % stepP) d += 'L' + X(n).toFixed(1) + ' ' + Y(eq[n]).toFixed(1); return d; };
   s += `<path d="${path('R')}" fill="none" stroke="var(--other)" stroke-width="1.6" stroke-dasharray="5 3"/>`;
-  ['A','B','C'].filter(k => k !== cur).forEach(k => s += `<path d="${path(k)}" fill="none" stroke="var(--other)" stroke-width="1.6"/>`);
+  KEYS.filter(k => k !== 'R' && k !== cur).forEach(k => s += `<path d="${path(k)}" fill="none" stroke="var(--other)" stroke-width="1.6"/>`);
   s += `<path d="${path(cur)}" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linejoin="round"/>`;
   // 線尾標籤（避免重疊）
   const ends = KEYS.map(k => ({k, y: Y(R[k].r.eq[n])})).sort((p,q) => p.y - q.y);
   for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i-1].y < 14) ends[i].y = ends[i-1].y + 14;
-  ends.forEach(e => s += `<text x="${W-mR+6}" y="${e.y+4}" font-size="${12*fz}" font-weight="${e.k===cur?700:400}" fill="${e.k===cur?'var(--accent)':'var(--ink2)'}">${e.k==='R'?'0050':e.k}</text>`);
+  ends.forEach(e => s += `<text x="${W-mR+6}" y="${e.y+4}" font-size="${12*fz}" font-weight="${e.k===cur?700:400}" fill="${e.k===cur?'var(--accent)':'var(--ink2)'}">${SHORT(e.k)}</text>`);
   s += `<line id="btX" y1="${mT}" y2="${mT+ph}" stroke="var(--axis)" style="display:none"/><circle id="btDot" r="4" fill="var(--accent)" stroke="var(--surface)" stroke-width="2" style="display:none"/>`;
   s += `<rect id="btHit" x="${mL}" y="${mT}" width="${pw}" height="${ph}" fill="transparent" style="cursor:crosshair;touch-action:pan-y"/></svg>`;
   box.innerHTML = s;
-  $('bt_legend').innerHTML = `<span><i style="background:var(--accent)"></i>${NAMES[cur]}（目前檢視）</span><span><i style="background:var(--other)"></i>其他兩個方案</span><span><i class="dash"></i>只持有 0050</span>` + (mc.ddFrom !== null ? `<span><i class="band"></i>${NAMES[cur]} 的最大回撤期間</span>` : '') + `<span>起點 = 100${useLog ? '，縱軸為對數刻度' : ''}</span>`;
+  $('bt_legend').innerHTML = `<span><i style="background:var(--accent)"></i>${NAMES[cur]}（目前檢視）</span><span><i style="background:var(--other)"></i>其他方案</span><span><i class="dash"></i>只持有 0050</span>` + (mc.ddFrom !== null ? `<span><i class="band"></i>${NAMES[cur]} 的最大回撤期間</span>` : '') + `<span>起點 = 100${useLog ? '，縱軸為對數刻度' : ''}</span>`;
   const hit = $('btHit'), tip = $('btTip'), svg = box.querySelector('svg');
   const show = ev => { const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * W / r.width, i = Math.max(0, Math.min(n, Math.round((px - mL) / pw * n)));
     $('btX').setAttribute('x1', X(i)); $('btX').setAttribute('x2', X(i)); $('btX').style.display = '';
@@ -1317,7 +1385,37 @@ function drawDca(short){
   $('bt_dcaNote').textContent = '每月的新資金在當月最後一個交易日收盤買進，優先補低於目標權重的資產，所以需要賣出再平衡的次數會變少；手續費低消比照券商定期定額以 1 元計，低消超過買進金額 1% 的零碎單會併到其他標的。資金加權年化報酬把每一筆錢投入的時間算進去，等於這些錢放在固定年利率的帳戶要多少利率才會得到同樣的期末資產；後期才投入的錢還沒有時間成長，所以「損益占累計投入」會比上方的累積報酬小。最深的帳面虧損是資產金額低於累計投入本金最多的那一天，代表過程中帳面上最難熬的時候。還沒買回的小額配息會在月底跟新資金一起買。';
   drawDcaChart(); drawSurvival();
 }
+/* 四個組合的期末資產長條圖。定期定額：長條是期末資產，直線標出累計投入的本金（超過直線的部分是獲利）。
+   提領：深色是期末還留著的資產，淺色是已經領走的金額，直線是期初投入。 */
+function drawBars(){
+  if (!RES || !RES.R[cur].m.dca) return;
+  const {R} = RES, out = !!R[cur].m.dca.out, box = $('btBars'), fz = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fs')) || 1, W = Math.max(300, box.clientWidth), nw = W < 520;
+  const rows = KEYS.map(k => { const d = R[k].m.dca; return {k, end: d.end, extra: out ? d.wd : 0, ref: out ? d.start : d.inv, d}; });
+  const max = Math.max(...rows.map(r => Math.max(r.end + r.extra, r.ref))) || 1, mL = (nw ? 58 : 104) * fz, mR = (nw ? 78 : 96) * fz, rowH = 34 * fz, bh = 18 * fz, mT = 8, H = mT + rows.length * rowH + 26 * fz, pw = W - mL - mR, X = v => mL + pw * v / max;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${out ? '四個組合的期末資產與累計提領' : '四個組合的期末資產與累計投入'}">`;
+  rows.forEach((r, i) => { const y = mT + i * rowH + (rowH - bh) / 2, on = r.k === cur, col = on ? 'var(--accent)' : 'var(--other)', w1 = Math.max(0, X(r.end) - mL);
+    s += `<text x="${mL - 8}" y="${y + bh / 2 + 4.5 * fz}" text-anchor="end" font-size="${12.5 * fz}" font-weight="${on ? 700 : 400}" fill="var(--ink)">${nw ? SHORT(r.k) : NAMES[r.k]}</text>`;
+    if (w1 > 0.5) s += `<path d="M${mL} ${y}h${Math.max(0, w1 - 4)}a4 4 0 0 1 4 4v${bh - 8}a4 4 0 0 1 -4 4h${-Math.max(0, w1 - 4)}z" fill="${col}"/>`;
+    if (r.extra > 0){ const x0 = X(r.end) + (w1 > 0.5 ? 2 : 0), w2 = Math.max(0, X(r.end + r.extra) - x0); if (w2 > 0.5) s += `<path d="M${x0} ${y}h${Math.max(0, w2 - 4)}a4 4 0 0 1 4 4v${bh - 8}a4 4 0 0 1 -4 4h${-Math.max(0, w2 - 4)}z" fill="${col}" fill-opacity=".38"/>`; }
+    s += `<text x="${X(r.end + r.extra) + 6}" y="${y + bh / 2 + 4.5 * fz}" font-size="${12 * fz}" font-weight="${on ? 700 : 400}" fill="var(--ink)">${out && r.d.depletedAt !== null ? '已領完' : wan(r.end)}</text>`;
+    s += `<rect class="bt-barhit" data-k="${r.k}" x="0" y="${mT + i * rowH}" width="${W}" height="${rowH}" fill="transparent"/>`; });
+  const rx = X(rows[0].ref); s += `<line x1="${rx}" x2="${rx}" y1="${mT}" y2="${mT + rows.length * rowH}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="4 3" pointer-events="none"/>`
+    + `<text x="${Math.min(W - 4, Math.max(mL, rx))}" y="${H - 8}" text-anchor="${rx > W - 90 * fz ? 'end' : 'middle'}" font-size="${11.5 * fz}" fill="var(--ink2)">${out ? '期初投入' : '累計投入'} ${wan(rows[0].ref)}</text></svg>`;
+  box.innerHTML = s;
+  $('bt_barsTitle').textContent = out ? '期末資產與累計提領比較' : '期末資產比較';
+  $('bt_legend3').innerHTML = `<span><i style="background:var(--accent)"></i>${NAMES[cur]}的期末資產</span><span><i style="background:var(--other)"></i>其他組合</span>` + (out ? '<span><i style="background:var(--other);opacity:.38"></i>淺色：已經領走的金額</span>' : '') + `<span><i class="dash" style="background:none;border-top:2px dashed var(--ink)"></i>${out ? '期初投入' : '累計投入的本金'}</span>`;
+  const tip = $('btTip'), nt = v => 'NT$ ' + Math.round(v).toLocaleString('zh-TW');
+  const show = ev => { const t = ev.target.closest('.bt-barhit'); if (!t) return; const d = R[t.dataset.k].m.dca;
+    tip.innerHTML = `<b>${NAMES[t.dataset.k]}</b>` + (out
+      ? `<div><span>期初投入</span><span>${nt(d.start)}</span></div><div><span>累計提領</span><span>${nt(d.wd)}</span></div><div><span>期末資產</span><span>${d.depletedAt !== null ? '已領完' : nt(d.end)}</span></div><div><span>合計</span><span>${nt(d.sum)}</span></div>`
+      : `<div><span>累計投入</span><span>${nt(d.inv)}</span></div><div><span>期末資產</span><span>${nt(d.end)}</span></div><div><span>累積損益</span><span>${(d.gain < 0 ? '−' : '+') + nt(Math.abs(d.gain))}（${pct(d.ret,1)}）</span></div>`)
+      + `<div><span>年化報酬（資金加權）</span><span>${pct(d.irr)}</span></div>`;
+    tip.style.display = 'block'; const tw = tip.offsetWidth, th = tip.offsetHeight; let tx = ev.clientX + 14, ty = ev.clientY - th - 10;
+    if (tx + tw > innerWidth - 8) tx = ev.clientX - tw - 14; if (ty < 8) ty = ev.clientY + 14; tip.style.left = Math.max(4, tx) + 'px'; tip.style.top = ty + 'px'; };
+  box.onpointermove = show; box.onpointerdown = show; box.onpointerleave = e => { if (e.pointerType === 'mouse') tip.style.display = 'none'; };
+}
 function drawDcaChart(){
+  drawBars();
   if (!RES || !RES.R[cur].r.V) return;
   const {R, i0, i1} = RES, box = $('btChart2'), fz = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fs')) || 1, W = Math.max(320, box.clientWidth), H = Math.round(Math.min(360, Math.max(240, W*0.38)));
   const n = i1 - i0, u = R[cur].r.unit, mL = 58*fz, mR = 58*fz, mT = 12, mB = 28*fz, pw = W - mL - mR, ph = H - mT - mB, inv = R[cur].r.inv;
@@ -1335,15 +1433,15 @@ function drawDcaChart(){
   let step = 'M' + X(0).toFixed(1) + ' ' + Y(inv[0]*u).toFixed(1); for (let i = 1; i <= n; i++) if (inv[i] !== inv[i-1] || i === n) step += 'H' + X(i).toFixed(1) + 'V' + Y(inv[i]*u).toFixed(1);
   s += `<path d="${step}V${Y(0).toFixed(1)}H${X(0).toFixed(1)}Z" fill="var(--wash)" stroke="none"/><path d="${step}" fill="none" stroke="var(--ink2)" stroke-width="1.6" stroke-dasharray="2 3"/>`;
   s += `<path d="${path(R.R.r.V)}" fill="none" stroke="var(--other)" stroke-width="1.6" stroke-dasharray="5 3"/>`;
-  ['A','B','C'].filter(k => k !== cur).forEach(k => s += `<path d="${path(R[k].r.V)}" fill="none" stroke="var(--other)" stroke-width="1.6"/>`);
+  KEYS.filter(k => k !== 'R' && k !== cur).forEach(k => s += `<path d="${path(R[k].r.V)}" fill="none" stroke="var(--other)" stroke-width="1.6"/>`);
   s += `<path d="${path(R[cur].r.V)}" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linejoin="round"/>`;
-  const ends = KEYS.map(k => ({k, t: k==='R'?'0050':k, y: Y(R[k].r.V[n]*u)})).concat([{k:'I', t: R[cur].r.out ? '提領' : '投入', y: Y(inv[n]*u)}]).sort((p,q) => p.y - q.y);
+  const ends = KEYS.map(k => ({k, t: SHORT(k), y: Y(R[k].r.V[n]*u)})).concat([{k:'I', t: R[cur].r.out ? '提領' : '投入', y: Y(inv[n]*u)}]).sort((p,q) => p.y - q.y);
   for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i-1].y < 14) ends[i].y = ends[i-1].y + 14;
   ends.forEach(e => s += `<text x="${W-mR+6}" y="${e.y+4}" font-size="${12*fz}" font-weight="${e.k===cur?700:400}" fill="${e.k===cur?'var(--accent)':'var(--ink2)'}">${e.t}</text>`);
   s += `<line id="btX2" y1="${mT}" y2="${mT+ph}" stroke="var(--axis)" style="display:none"/><circle id="btDot2" r="4" fill="var(--accent)" stroke="var(--surface)" stroke-width="2" style="display:none"/>`;
   s += `<rect id="btHit2" x="${mL}" y="${mT}" width="${pw}" height="${ph}" fill="transparent" style="cursor:crosshair;touch-action:pan-y"/></svg>`;
   box.innerHTML = s;
-  $('bt_legend2').innerHTML = `<span><i style="background:var(--accent)"></i>${NAMES[cur]}的資產金額</span><span><i style="background:var(--other)"></i>其他兩個方案</span><span><i class="dash"></i>只持有 0050</span><span><i class="dots"></i>${R[cur].r.out ? '累計提領的金額' : '累計投入的本金'}</span>`;
+  $('bt_legend2').innerHTML = `<span><i style="background:var(--accent)"></i>${NAMES[cur]}的資產金額</span><span><i style="background:var(--other)"></i>其他方案</span><span><i class="dash"></i>只持有 0050</span><span><i class="dots"></i>${R[cur].r.out ? '累計提領的金額' : '累計投入的本金'}</span>`;
   const hit = $('btHit2'), tip = $('btTip'), svg = box.querySelector('svg'), nt = v => Math.round(v).toLocaleString('zh-TW');
   const show = ev => { const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * W / r.width, i = Math.max(0, Math.min(n, Math.round((px - mL) / pw * n)));
     $('btX2').setAttribute('x1', X(i)); $('btX2').setAttribute('x2', X(i)); $('btX2').style.display = '';
@@ -1413,9 +1511,9 @@ function runSurvival(){
 // 重大事件表與再平衡方式比較
 function drawExtra(i0, i1, short){
   const O = opt(), evs = EVENTS.filter(e => e.a <= NM - MIN);
-  let h = '<thead><tr><th>事件</th>' + KEYS.map(k => `<th class="${k===cur?'sel':''}">${HEAD(k)}</th>`).join('') + '</tr></thead><tbody>';
+  let h = '<thead><tr><th>事件</th>' + COLS5().map(k => `<th class="${k===cur?'sel':''}">${HEAD(k)}</th>`).join('') + '</tr></thead><tbody>';
   evs.forEach(e => { const s0 = S0(e.a), s1 = ME[e.b];
-    h += `<tr><td>${e.name}</td>` + KEYS.map(k => { const m = mOf(k, s0, s1, k === 'R' ? 'none' : 'rule', O); return `<td class="${k===cur?'sel':''}${k==='R'?' ref':''}${cls(m.mdd)}">${pct(m.mdd,1)}</td>`; }).join('') + '</tr>'; });
+    h += `<tr><td>${e.name}</td>` + COLS5().map(k => { const m = mOf(k, s0, s1, k === 'R' ? 'none' : 'rule', O); return `<td class="${k===cur?'sel':''}${k==='R'?' ref':''}${cls(m.mdd)}">${pct(m.mdd,1)}</td>`; }).join('') + '</tr>'; });
   $('btEv').innerHTML = h + '</tbody>'; $('btEvBox').hidden = !evs.length;
   const modes = [['rule','半年檢視、超出門檻才調整'],['annual','每年 12 月底固定調整'],['none','買進後不調整']];
   h = `<thead><tr><th>方式</th><th>${short ? '累積報酬' : '年化報酬'}</th><th>最大回撤</th><th>調整次數</th><th>交易成本</th></tr></thead><tbody>`;
@@ -1444,8 +1542,14 @@ function start(D){
   set('mBt', `${Y0} 年 ${+M.dates[0].slice(5,7)} 月至 ${zhDate(M.dates[N])}`);
   const evs = EVENTS.filter(e => e.a <= NM - MIN);
   if (evs.length){ set('gEvList', evs.map(e => e.name.replace(/^\d{4} /, '')).join('、')); set('gEvN', evs.length + ' 個'); }
-  const outer = readHash(); READY = true;
+  setCustom(CUSTOM); const outer = readHash(); READY = true;
   syncOpts(); outer ? renderAll() : render();
+}
+/* 自訂配置：把七類資產的權重套到它比照的方案上（每一類裡的標的組合照那個方案），當成第五個組合 X */
+function setCustom(c){
+  CUSTOMBT = c ? {base: c.base, w: c.w.slice()} : null; KEYS = CUSTOMBT ? ['A','B','C','X','R'] : ['A','B','C','R'];
+  if (M){ const P = M.params; if (CUSTOMBT){ const b = P.schemes[CUSTOMBT.base], x = {}; ASSETS.forEach((a, i) => { const w = CUSTOMBT.w[i]; if (w > 0 && b[a.short]) x[a.short] = [w, b[a.short][1]]; }); P.schemes.X = x; } else delete P.schemes.X; }
+  MC.clear(); RKEY = ''; SURV.data = {}; SURV.key = ''; SURV.busy = false; SURV.run++;      // 權重變了：算過的結果全部作廢
 }
 function resetAll(){ a = 0; b = NM - 1; MON = 0; FLOW = 'in'; GROW = 0; WPCT = 0; BT_AMT = null; OPT = {...REAL}; hint(false); syncOpts(); render(); }
 const setOpt = ch => { OPT = {...OPT, ...ch}; syncOpts(); renderSoon(0); };
@@ -1482,6 +1586,46 @@ $('bt_flowSeg').addEventListener('click', e => { const t = e.target.closest('but
 $('bt_initSync').addEventListener('click', () => { BT_AMT = null; hint(false); render(); });
 $('bt_monQ').addEventListener('click', e => { const t = e.target.closest('button'); if (t) setMon(+t.dataset.v); });
 const say = t => { $('bt_shareMsg').textContent = t; };
+/* 一頁式報告：把目前的設定、主要結果、走勢圖與比較表整理成一頁，交給瀏覽器的列印功能存成 PDF */
+function buildReport(){
+  flush(); if (!RES) return false;
+  const cb = $('btChart'); WIDE = true; cb.style.width = '900px'; render();          // 不管螢幕多窄，報告都用完整的版面
+  try { return fillReport(); } finally { WIDE = false; cb.style.width = ''; render(); }
+}
+function fillReport(){
+  const {R, i0, i1} = RES, O = opt(), m = R[cur].m, dc = m.dca, esc2 = t => String(t).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  const sel = id => { const e = $(id); return e.options[e.selectedIndex].textContent; }, d = v => v.replace(/-/g,'/');
+  const flow = !dc ? '沒有（只在期初投入一筆）' : dc.out ? `每個月底${wdTxt()}，共 ${dc.times} 次、累計 ${money(dc.wd)}` : `每個月底再投入 ${money(MON)}${growTxt()}，共 ${dc.times} 次、累計投入 ${money(dc.inv)}`;
+  const kv = [['檢視的組合', `${NAMES[cur]}（${ASSETS.map(x => x.short + ' ' + x.w[cur] + '%').join('、')}）`], ['回測區間', `${d(M.dates[i0])} 至 ${d(M.dates[i1])}（${$('btPeriod').textContent.split('，共 ')[1].split('。')[0]}）`],
+    ['期初投入', money(O.amount)], ['每月的資金進出', flow],
+    ['回測假設', [`配息：${sel('bt_oDiv')}`, `入帳時間：${sel('bt_oLag')}`, `最低手續費：${sel('bt_oFee')}`, `買賣價差：${sel('bt_oSlip')}`, `股利所得稅：${sel('bt_oTax')}`, `補充保費：${OPT.nhi ? '計入' : '不計'}`, `台幣現金：${sel('bt_oCash')}`, `再平衡門檻：${sel('bt_oBand').split('：')[0]}`].join('；')]];
+  const tiles = [...document.querySelectorAll('#bt_tiles .bt-tile, #bt_tiles > div')].slice(0, 4).map(t => { const p = [...t.children].map(c => c.textContent); return `<div><span>${esc2(p[0] || '')}</span><b class="${t.querySelector('.neg') ? 'neg' : ''}">${esc2(p[1] || '')}</b><span>${esc2(p[2] || '')}</span></div>`; }).join('');
+  const h = stateQuery(), url = location.origin + location.pathname.replace(/\/m\/(index\.html)?$/, '/') + (h ? '#' + h : '');
+  $('btReport').innerHTML = `<h1>台股資產配置試算儀表板：回測報告</h1>
+    <p class="rp-meta">產生時間 ${new Date().toLocaleString('zh-TW', {hour12: false})}｜資料截至 ${d(M.dates[M.dates.length - 1])}｜${esc2($('btTitle').textContent)}</p>
+    <h2>設定</h2><table class="rp-kv"><tbody>${kv.map(r => `<tr><td>${r[0]}</td><td>${esc2(r[1])}</td></tr>`).join('')}</tbody></table>
+    <h2>主要結果</h2><div class="rp-tiles">${tiles}</div>
+    <h2>${esc2($('bt_chartTitle').textContent)}</h2><div class="rp-chart">${$('btChart').innerHTML}</div><p class="rp-leg">粗線是${NAMES[cur]}，灰線是其他方案，虛線是只持有 0050；縱軸為對數刻度時，相同的垂直距離代表相同的漲跌幅。</p>
+    ${dc ? `<h2>${esc2($('bt_dcaTitle').textContent)}</h2><table>${$('btDca').innerHTML}</table>` : ''}
+    <h2>區間內的績效比較</h2><table>${$('btSum').innerHTML}</table>
+    <div class="rp-foot"><p>計算方式：每日收盤資料；ETF 掛牌前以替代資料銜接；每年 6 月底與 12 月底檢視，偏離門檻才再平衡；手續費 0.1425% 打 6 折、賣出交易稅 0.1%（債券 ETF 免）。${dc ? '有每月資金進出時，績效比較用的是不受資金進出影響的報酬率（時間加權）。' : ''}</p>
+    <p>本報告是資訊整理與試算工具的輸出，不構成投資建議。回測是歷史資料的模擬，不代表未來績效。</p><p>這組設定的連結：<a href="${esc2(url)}">${esc2(url)}</a></p></div>`;
+  const rp = $('btReport'); rp.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
+  // 內容超過一頁 A4 時整體等比例縮小（可列印範圍約 190 × 277 公釐）
+  rp.style.zoom = ''; rp.style.cssText += ';display:block;position:absolute;left:-9999px;top:0;width:190mm';
+  const hgt = rp.scrollHeight, lim = (277 / 25.4 * 96) * 0.94;      // 留一點餘裕：各瀏覽器列印時的字距與行高略有差異
+  rp.style.display = ''; rp.style.position = ''; rp.style.left = ''; rp.style.top = ''; rp.style.width = '';
+  rp.style.zoom = hgt > lim ? (lim / hgt).toFixed(3) : '';
+  return true;
+}
+function printReport(){
+  if (!buildReport()){ say('資料還沒載入，無法產生報告。'); return; }
+  const b = document.body, done = () => { b.classList.remove('print-report'); window.removeEventListener('afterprint', done); };
+  b.classList.add('print-report'); window.addEventListener('afterprint', done);
+  say('已開啟列印視窗：目的地選「另存為 PDF」，就能存成一頁報告。');
+  setTimeout(() => { window.print(); setTimeout(done, 1500); }, 60);
+}
+$('bt_report').addEventListener('click', printReport);
 $('bt_reset').addEventListener('click', () => { resetAll(); say('已恢復成全部期間、不再投入與「貼近實際」。方案與最上方的投入金額不變。'); });
 $('bt_copy').addEventListener('click', () => { flush(); const h = stateQuery(), url = location.origin + location.pathname.replace(/\/m\/(index\.html)?$/, '/') + (h ? '#' + h : '');
   const done = () => say('已複製連結；對方開啟後會看到同一個方案、區間、金額與假設。'), fail = () => say('無法自動複製，請直接複製瀏覽器網址列的網址。');
@@ -1495,8 +1639,8 @@ $('bt_r1').addEventListener('input', () => setRange(a, Math.max(+$('bt_r1').valu
 ['bt_r0','bt_r1'].forEach(id => $(id).addEventListener('change', () => render()));
 ['bt_presets','bt_events'].forEach(id => $(id).addEventListener('click', e => { const t = e.target.closest('button'); if (t) setRange(+t.dataset.a, +t.dataset.b, 'a'); }));
 window.addEventListener('scroll', () => { HIDE(); HIDE2(); }, {passive:true});
-document.addEventListener('pointerdown', e => { const id = e.target.id; if (id !== 'btHit') HIDE(id === 'btHit2'); if (id !== 'btHit2') HIDE2(id === 'btHit'); });   // 兩張圖共用提示框：點另一張圖時只收掉這張的標線
-return {start, render, flush, drawChart(){ if (RES && TIGHT !== tight()) render(); else { drawChart(); drawDcaChart(); } }, exportTables, fail(msg){ $('btLoad').textContent = msg; }};
+document.addEventListener('pointerdown', e => { const id = e.target.id, bar = !!(e.target.closest && e.target.closest('.bt-barhit')); if (id !== 'btHit') HIDE(id === 'btHit2' || bar); if (id !== 'btHit2') HIDE2(id === 'btHit' || bar); });   // 兩張圖共用提示框：點另一張圖時只收掉這張的標線
+return {start, render, flush, buildReport, setCustom, drawChart(){ if (RES && TIGHT !== tight()) render(); else { drawChart(); drawDcaChart(); } }, exportTables, fail(msg){ $('btLoad').textContent = msg; }};
 })();
 function renderBT(){ BTM.render(); }
 function drawBT(){ BTM.drawChart(); }
@@ -1617,7 +1761,15 @@ $('bars').addEventListener('mousemove', e => { const b = e.target.closest('.bloc
 $('bars').addEventListener('mouseleave', () => tip.style.display = 'none');
 $('bars').addEventListener('focusin', e => { const b = e.target.closest('.block'); if (b){ const r = b.getBoundingClientRect(); showTip(b, r.left, r.bottom); } });
 $('bars').addEventListener('focusout', () => tip.style.display = 'none');
-$('schemeSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b){ cur = b.dataset.s; renderAll(); } });
+$('schemeSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.s === 'X' && !CUSTOM){ const from = cur; CUSTOM = {base: from, w: ASSETS.map(a => a.w[from])}; cwBuild(); cur = 'X'; renderAll(); document.dispatchEvent(new Event('cw-open')); return; }   // 第一次：從目前的方案複製一份
+  cur = b.dataset.s; renderAll(); if (cur === 'X') document.dispatchEvent(new Event('cw-open')); });
+$('cwGrid').addEventListener('input', cwApply);
+$('cwBase').addEventListener('change', cwApply);
+$('cwFix').addEventListener('click', () => { const w = cwRead(), sum = w.reduce((t, v) => t + v, 0); if (sum <= 0) return;
+  const f = w.map(v => Math.round(v / sum * 100)); let d = 100 - f.reduce((t, v) => t + v, 0); f[f.indexOf(Math.max(...f))] += d;        // 四捨五入的誤差補在最大的那一類
+  document.querySelectorAll('#cwGrid input').forEach((e, i) => { e.value = f[i]; }); cwApply(); });
+$('cwDel').addEventListener('click', () => { CUSTOM = null; cur = 'B'; cwBuild(); renderAll(); });
 $('amt').addEventListener('input', () => { fmtAmt(); showNum('amt'); renderAlloc(); renderDiv(); renderBT(); });
 $('tsm').addEventListener('input', () => { showNum('tsm'); renderTiles(); });
 ['amt','tsm'].forEach(id => {
@@ -1669,6 +1821,8 @@ function applyData(d){
   checkStale(u);
   return true;
 }
+try { CUSTOM = JSON.parse(localStorage.getItem(CW_KEY) || 'null'); } catch (e) { CUSTOM = null; }
+cwBuild();
 setDivNote();
 renderAll();
 if (/^https?:$/.test(location.protocol)){
@@ -1808,9 +1962,9 @@ function svgToPng(svg, w, h, name){
   img.src = url;
 }
 function pngBars(){
-  const W = 980, L = 150, R = 24, top = 86, rowH = 52, H = top + rowH*3 + 20, ss = Object.keys(SCHEMES);
+  const ss = Object.keys(SCHEMES), W = 980, L = 150, R = 24, top = 86, rowH = 52, H = top + rowH*ss.length + 20;
   let g = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family='${FONT}'><rect width="${W}" height="${H}" fill="var(--surface)"/>`;
-  g += `<text x="24" y="32" font-size="18" font-weight="650" fill="var(--ink)">三方案配置比較</text>`;
+  g += `<text x="24" y="32" font-size="18" font-weight="650" fill="var(--ink)">${ss.length > 3 ? '配置比較（含自訂配置）' : '三方案配置比較'}</text>`;
   let lx = 24; ASSETS.forEach(a => { g += `<rect x="${lx}" y="50" width="10" height="10" rx="3" fill="var(--s${a.k})"/><text x="${lx+16}" y="60" font-size="13" fill="var(--ink2)">${a.short}</text>`; lx += 30 + a.short.length*14; });
   ss.forEach((s,i) => { const y = top + i*rowH; let x = L; const bw = W - L - R;
     g += `<text x="24" y="${y+15}" font-size="14" font-weight="650" fill="var(--ink)">${SCHEMES[s].label} ${SCHEMES[s].tag}</text><text x="24" y="${y+32}" font-size="12" fill="var(--ink2)">股票 ${expo(s).stock}%</text>`;
@@ -1941,5 +2095,6 @@ loadST(); initAppearance(); initExport(); initGuide(); uiReady = true; applyST()
 
 document.addEventListener('click', e => { const l = e.target.closest('#altLink a'); if (l && location.hash) l.href = l.getAttribute('href').split('#')[0] + location.hash; });
 </script>
+<section id="btReport" aria-hidden="true"></section>
 </body>
 </html>
