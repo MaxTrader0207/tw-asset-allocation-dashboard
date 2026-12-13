@@ -69,6 +69,12 @@ for (const O of [REAL, IDEAL, {...REAL, amount: 1e4, monthly: 1000}, {...REAL, d
   const okIn = x.flows.every((f, k) => Math.abs(f[1] * x.unit - 10000 * Math.pow(1 + g, Math.floor(k / 12))) < 1e-6);
   const okOut = y.m.dca.depletedAt !== null || y.r.flows.every((f, k) => Math.abs(-f[1] * y.r.unit - 3000 * Math.pow(1 + g, Math.floor(k / 12))) < 1e-6);
   ok(okIn && okOut && z.m.dca.end === z0.m.dca.end && x.invested > z.r.invested, `每年調高 3%：最後一次投入 ${Math.round(x.flows[x.flows.length-1][1] * x.unit)} 元，累計投入 ${Math.round(x.invested * x.unit)} 元（不調整是 ${Math.round(z.r.invested * z.r.unit)} 元）`); }
+// 依比例提領：每月領當時資產的 比例 ÷ 12，不會領完；比例越高期末越少；淨值不受提領影響
+{ const p4 = run('B', 0, N, {...REAL, wdPct: 0.04}), p8 = run('B', 0, N, {...REAL, wdPct: 0.08}), base = run('B', 0, N, REAL).m, d = p4.m.dca, x = p4.r;
+  let worst = 0; for (const [i, f] of x.flows){ const before = x.V[i - 1] * (x.eq[i] / x.eq[i - 1]); worst = Math.max(worst, Math.abs(-f / before - 0.04 / 12)); }
+  ok(d.out && d.depletedAt === null && p8.m.dca.depletedAt === null && d.end > p8.m.dca.end && p8.m.dca.end > 0 && worst < 2e-4 && d.minW > 0 && d.minW <= d.firstW,
+     `每年提領 4%：期末 ${Math.round(d.end)} 元、累計提領 ${Math.round(d.wd)} 元，單月最低 ${Math.round(d.minW)} 元；8% 的期末 ${Math.round(p8.m.dca.end)} 元`);
+  ok(Math.abs(p4.m.cagr - base.cagr) < 0.01, `依比例提領的時間加權年化 ${(p4.m.cagr*100).toFixed(2)}% 與單筆 ${(base.cagr*100).toFixed(2)}% 相近`); }
 // 再平衡門檻：越嚴格調整越多次
 { const nOf = band => run('B', 0, N, {...REAL, band}).m.n, n = [0.6, 1, 2].map(nOf);
   ok(n[0] >= n[1] && n[1] >= n[2] && n[0] > n[2] && nOf(1) === run('B', 0, N, REAL).m.n, `再平衡次數：嚴格 ${n[0]}、標準 ${n[1]}、寬鬆 ${n[2]}`); }

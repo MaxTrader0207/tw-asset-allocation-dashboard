@@ -133,7 +133,7 @@
   try { sessionStorage.removeItem('twalloc.tab'); } catch(e){}
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   // 一律先顯示總覽；只有網址帶著回測設定（分享的連結或調整過的書籤）時，直接開回測分頁
-  const btLink = () => /(^|[#&])(from|to|init|mon|wd|grow|div|lag|minFee|slip|tax|share|nhi|cash|band)=/.test(location.hash);
+  const btLink = () => /(^|[#&])(from|to|init|mon|wd|wdp|grow|div|lag|minFee|slip|tax|share|nhi|cash|band)=/.test(location.hash);
   setTab(btLink() ? 'bt' : 'home');
   window.addEventListener('pageshow', e => { if (e.persisted) setTab(btLink() ? 'bt' : 'home'); });
   window.addEventListener('resize', () => { fitLabels(); });

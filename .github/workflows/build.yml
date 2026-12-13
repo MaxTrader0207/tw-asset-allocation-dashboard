@@ -1,6 +1,7 @@
 name: Build mobile page
 
-# 改了電腦版（docs/index.html）或手機版的附加檔（frontend/）之後，自動重建 docs/m/index.html，
+# 改了電腦版（docs/index.html）、手機版的附加檔（frontend/）或 ETF 設定檔（config/etf.json）之後，
+# 自動同步頁面內的 ETF 備份並重建 docs/m/index.html，
 # 避免兩個版本不同步；重建前先跑回測引擎的檢查，沒過就不提交。
 on:
   push:
@@ -8,6 +9,7 @@ on:
     paths:
       - "docs/index.html"
       - "frontend/**"
+      - "config/etf.json"
       - "tests/test_engine.js"
       - ".github/workflows/build.yml"
   workflow_dispatch:
@@ -28,18 +30,21 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      # config/etf.json 改過時，先把頁面內的 ETF 備份（離線時用）同步成一樣的內容
+      - name: Sync built-in ETF table
+        run: python frontend/sync_etf.py
       - name: Rebuild mobile page
         run: python frontend/build_mobile.py
       - name: Check engine
         run: node tests/test_engine.js
       - name: Commit mobile page
         run: |
-          if git diff --quiet -- docs/m; then
-            echo "手機版已經是最新的"
+          if git diff --quiet -- docs/m docs/index.html; then
+            echo "手機版與內建的 ETF 備份都已經是最新的"
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add docs/m
+            git add docs/m docs/index.html
             git commit -m "Rebuild mobile page"
             git pull --rebase origin "${GITHUB_REF_NAME}"
             git push origin "HEAD:${GITHUB_REF_NAME}"

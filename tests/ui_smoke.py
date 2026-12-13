@@ -85,6 +85,10 @@ def run(browser, base, width, mobile):
     check(not pg.evaluate("document.getElementById('bt_dca').hidden") and "累計投入" in dca and "帳面虧損" in dca and overflow() <= 0, tag + "：定期定額結果")
     cols = pg.evaluate("document.querySelectorAll('#btDca thead th').length")
     check(cols == (3 if width < 380 else 5), tag + "：結果表 %d 欄" % cols)
+    pg.click("#bt_survBtn")
+    pg.wait_for_function("document.querySelectorAll('#btSurv tbody tr.grp').length === 3 && !document.getElementById('bt_survMsg').textContent.startsWith('計算中')", timeout=180000)
+    sv = pg.inner_text("#btSurv")
+    check("期末獲利" in sv and "帳面虧損" in sv and "計算中" not in sv and overflow() <= 0, tag + "：定期定額在不同起始年月的統計")
 
     # 每月提領
     pg.click('#bt_flowSeg button[data-f="out"]')
@@ -100,12 +104,22 @@ def run(browser, base, width, mobile):
     end1 = pg.evaluate("document.querySelector('#btDca tbody tr:nth-child(3)').innerText")
     check(end0 != end1 and "每年調高 3%" in pg.inner_text("#bt_rate") and "grow=0.03" in pg.evaluate("location.hash"), tag + "：提領金額每年調高 3%")
     pg.click("#bt_survBtn")
-    pg.wait_for_function("document.querySelectorAll('#btSurv tbody tr').length === 3", timeout=60000)
+    pg.wait_for_function("!document.querySelector('#btSurv small') || ![...document.querySelectorAll('#btSurv td small')].some(e => e.textContent === '計算中')", timeout=180000)
+    pg.wait_for_function("document.querySelectorAll('#btSurv tbody tr.grp').length === 3 && !document.getElementById('bt_survMsg').textContent.startsWith('計算中')", timeout=180000)
     surv = pg.inner_text("#btSurv")
-    check("5 年" in surv and "15 年" in surv and "%" in surv and overflow() <= 0, tag + "：不同起始年月的統計")
+    check("滿 5 年" in surv and "滿 15 年" in surv and "沒有領完" in surv and "計算中" not in surv and overflow() <= 0, tag + "：四個組合在不同起始年月的提領統計")
     pg.select_option("#bt_grow", "0")
     pg.wait_for_timeout(400)
     check(pg.evaluate("document.querySelectorAll('#btSurv tbody tr').length") == 0 and pg.is_visible("#bt_survBtn"), tag + "：設定改變後統計需要重新計算")
+
+    # 依資產比例提領
+    pg.select_option("#bt_wmode", "0.04")
+    pg.wait_for_timeout(450)
+    pc = pg.inner_text("#btDca")
+    check("最低" in pc and "資產領完" not in pc and pg.is_disabled("#bt_mon") and "wdp=0.04" in pg.evaluate("location.hash") and "已領完" not in pg.inner_text("#bt_tiles"), tag + "：每年提領資產的 4%")
+    pg.select_option("#bt_wmode", "0")
+    pg.wait_for_timeout(300)
+
     pg.click('#bt_monQ button[data-v="100000"]')
     pg.wait_for_timeout(350)
     check("已領完" in pg.inner_text("#bt_tiles") and overflow() <= 0, tag + "：每月提領 10 萬會領完")
