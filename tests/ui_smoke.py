@@ -62,6 +62,19 @@ def run(browser, base, width, mobile):
     if mobile:
         check(pg.evaluate("document.querySelector('#mnav button[aria-current=page], #mnav button.on, #mnav button[aria-pressed=true]')?.dataset.t") == "home", tag + "：開啟時停在總覽")
     check(pg.evaluate("document.querySelectorAll('#etfTable tbody tr').length") > 10 and "年" in pg.evaluate("document.querySelector('.etf-asof').textContent"), tag + "：ETF 表與整理日期")
+    # ETF 類別篩選
+    tab("etf")
+    nb = pg.locator("#etfCats button").count()
+    total = pg.evaluate("document.querySelectorAll('#etfTable tbody tr').length")
+    part = 0
+    for i in range(1, nb):
+        pg.locator("#etfCats button").nth(i).click()
+        pg.wait_for_timeout(120)
+        part += pg.evaluate("document.querySelectorAll('#etfTable tbody tr').length")
+    check(nb >= 4 and part == total and "檔" in pg.inner_text("#etfCount") and overflow() <= 0, tag + "：ETF 類別篩選（%d 個類別，合計 %d 檔）" % (nb - 1, total))
+    pg.locator("#etfCats button").first.click()
+    pg.wait_for_timeout(120)
+    check(pg.evaluate("document.querySelectorAll('#etfTable tbody tr').length") == total, tag + "：回到全部")
     tab("bt")
     t0 = title()
     check("年化報酬" in t0 and overflow() <= 0, tag + "：回測預設畫面（%s）" % t0)

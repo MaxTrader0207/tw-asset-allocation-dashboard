@@ -246,6 +246,9 @@ input[type=color]{width:28px;height:24px;padding:0;border:1px solid var(--border
 .bt-pgroup{display:flex;gap:10px;align-items:flex-start;margin-top:12px}
 .bt-plabel{flex:none;font-size:calc(12px*var(--fs,1));color:var(--ink2);padding-top:6px;width:4.2em}
 .bt-presets{display:flex;flex-wrap:wrap;gap:8px}
+.etf-filter{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:10px 0 6px}
+.etf-flabel{font-size:calc(13px*var(--fs,1));color:var(--ink2)}
+@media print{.etf-filter{display:none}}
 .bt-presets button{white-space:nowrap;font:inherit;font-size:calc(13px*var(--fs,1));padding:5px 12px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--ink);cursor:pointer}
 .bt-presets button:hover{background:var(--wash)}
 .bt-presets button[aria-pressed="true"]{background:var(--accent-wash);border-color:var(--accent);color:var(--accent);font-weight:600}
@@ -648,7 +651,9 @@ html.m body{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px));overflow
   <h2>ETF 最新成分權重與費用率</h2>
   <p class="official note">本表的持股、費用與規模是 <span class="etf-asof">2026 年 12 月 7 日</span>從資訊網站整理的數字，成分權重、費用率與配息<b class="red">以各家投信官網公告為主</b>。</p>
   <p class="note" id="etfSoon" hidden></p>
-  <p class="sub">共 16 檔。市值型的台積電權重在 43% 到 60% 之間；高股息四檔的第一大產業都是金融。總管理費用最低的是美債與市值型，最高的是黃金與高股息。</p>
+  <p class="sub">市值型的台積電權重在 43% 到 60% 之間；高股息四檔的第一大產業都是金融。總管理費用最低的是美債與市值型，最高的是黃金與高股息。</p>
+  <div class="etf-filter"><span class="etf-flabel" id="etfCatLabel">類別</span><div class="bt-presets" id="etfCats" role="group" aria-labelledby="etfCatLabel"></div></div>
+  <p class="note" id="etfCount" role="status"></p>
   <div class="tablewrap"><table id="etfTable"></table></div>
   <p class="note">資料取自 MoneyDJ 各 ETF 的基本資料與持股頁；規模最大的是 0050（約 2.4 兆元），最小的是 009814（約 17 億元）與 00697B（約 23 億元），009826 約 93 億元；持股日期多為 2026 年 12 月初，產業占比為 2026 年 10 月底。近 12 月殖利率是過去一年<b>已經除息</b>的配息合計除以最新收盤價；已公告但還沒除息的配息不算，所以在除息日前後會比 MoneyDJ 等網站的數字低（那些網站會把已公告的下一次配息算進去，並拿掉一年前的那一次）。標＊的 ETF 開始配息未滿一年，直接加總會低估，改用已配息的平均金額乘以每年配息次數換算。高股息與部分市值型 ETF 在 2026 年的配息含有資本利得與收益平準金，不代表未來每年都配得出這個水準。009814 成立未滿一年，頁面上的總管理費用 0.10% 不是完整年度數字，表中改列經理費；009826 同樣未滿一年，表中是經理費加保管費。00635U 的頁面沒有總管理費用，表中是經理費 1.00% 加保管費 0.15%，轉倉成本另計。債券 ETF 持有的是指數內的美國公債，不列個別持債。</p>
 </section>
@@ -822,7 +827,7 @@ html.m body{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px));overflow
     <tr><td><button class="linklike" data-go="sec-alloc">配置明細</button></td><td>每一類要買多少錢？何時該調整？</td><td>「再平衡區間」是容許的權重範圍，實際權重超出才需要調整</td></tr>
     <tr><td><button class="linklike" data-go="sec-bt">三方案回測</button></td><td>選定的期間內，報酬與風險如何？</td><td>先看最大回撤能不能接受，再看年化報酬。操作方式見上一節</td></tr>
     <tr><td><button class="linklike" data-go="sec-inst">標的對照</button></td><td>每一類資產用哪些標的？</td><td>方案標籤有底色的，代表目前檢視的方案適用；灰色的列不適用</td></tr>
-    <tr><td><button class="linklike" data-go="sec-etf">ETF 成分權重與費用率</button></td><td>各檔 ETF 裡面裝什麼、每年收多少費用？</td><td>比較同類別的總管理費用與前十大集中度。近 12 月殖利率會自動更新，其餘是人工整理，以各家投信官網公告為主</td></tr>
+    <tr><td><button class="linklike" data-go="sec-etf">ETF 成分權重與費用率</button></td><td>各檔 ETF 裡面裝什麼、每年收多少費用？</td><td>表格上方的「類別」按鈕可以只看某一類（高股息、市值型、海外股票、美元短債、美國公債、黃金），「全部」是預設；括號裡是該類的檔數。比較同類別的總管理費用與前十大集中度。這個區塊單獨輸出時只包含目前顯示的類別，頁面最上方的「全部輸出」則一律包含所有類別。近 12 月殖利率會自動更新，其餘是人工整理，以各家投信官網公告為主</td></tr>
     <tr><td><button class="linklike" data-go="sec-glb">海外股票比較</button></td><td>全球型與 S&amp;P 500 怎麼選？</td><td>看美國占比、費用與掛牌時間的取捨</td></tr>
     <tr><td><button class="linklike" data-go="sec-div">配息試算</button></td><td>每年大約能領多少？</td><td>跟著目前檢視的方案與投入金額換算。殖利率欄可以直接改數字，試算保守情境；這裡是稅前的估計，稅後的影響看回測的「回測假設」</td></tr>
     <tr><td><button class="linklike" data-go="sec-gold">黃金稅務差異</button></td><td>黃金存摺與黃金 ETF 稅怎麼算？</td><td>存摺獲利併入綜所稅，ETF 價差目前停徵</td></tr>
@@ -1843,10 +1848,18 @@ const ETF = [
   ['美國公債','00679B 元大美債20年','C','0.14%','0.10%','1,505.2','4.18%','ICE 美國政府 20 年期以上債券指數成分債','',''],
   ['黃金','00635U 期元大S&P黃金','ABC','1.15%','1.00%','140.3','不配息','COMEX 黃金期貨（追蹤 S&P GSCI Gold ER 指數）','','']
 ];
+/* 類別篩選：類別直接取自資料（「市值型（替代）」這類替代標的併在同一個類別），設定檔增減類別時按鈕會跟著變 */
+let ETF_CAT = '全部';
+const etfCat = r => r[0].replace(/（[^）]*）$/, '');
 function renderETF(){
+  const cats = []; ETF.forEach(r => { const c = etfCat(r); if (!cats.includes(c)) cats.push(c); });
+  if (ETF_CAT !== '全部' && !cats.includes(ETF_CAT)) ETF_CAT = '全部';
+  $('etfCats').innerHTML = ['全部', ...cats].map(c => `<button type="button" data-c="${esc(c)}" aria-pressed="${c === ETF_CAT}">${esc(c)}（${c === '全部' ? ETF.length : ETF.filter(r => etfCat(r) === c).length}）</button>`).join('');
+  const list = ETF.filter(r => ETF_CAT === '全部' || etfCat(r) === ETF_CAT), fit = list.filter(r => r[2].includes(baseOf(cur))).length;
+  $('etfCount').textContent = (ETF_CAT === '全部' ? `全部 ${list.length} 檔` : `${ETF_CAT} ${list.length} 檔`) + `，其中 ${fit} 檔適用${SCHEMES[cur].label}${cur === 'X' ? '（標的比照' + SCHEMES[baseOf(cur)].label + '）' : ''}；不適用的以淡色顯示。`;
   let h = '<thead><tr><th>類別</th><th>標的</th><th>適用方案</th><th class="n">總管理費用</th><th class="n">近 12 月殖利率</th><th>前五大持股</th><th class="n">前十大合計</th><th>主要產業</th></tr></thead><tbody>';
-  ETF.forEach(r => { const on = r[2].includes(cur);
-    h += `<tr${on?'':' class="muted"'}><td>${r[0]}</td><td><b>${esc(r[1])}</b></td><td>` + r[2].split('').map(x => `<span class="tag ${x===cur?'hit':''}">${x}</span>`).join('') +
+  list.forEach(r => { const on = r[2].includes(baseOf(cur));
+    h += `<tr${on?'':' class="muted"'}><td>${r[0]}</td><td><b>${esc(r[1])}</b></td><td>` + r[2].split('').map(x => `<span class="tag ${x===baseOf(cur)?'hit':''}">${x}</span>`).join('') +
       `</td><td class="n">${r[3]}</td><td class="n">${r[6]}${EXSOON[r[1].split(' ')[0]] ? '†' : ''}</td><td>${esc(r[7])}</td><td class="n">${r[8]}</td><td>${esc(r[9])}</td></tr>`; });
   $('etfTable').innerHTML = h + '</tbody>';
   const [y, m, d] = ETF_ASOF.split('-').map(Number), asof = `${y} 年 ${m} 月 ${d} 日`;
@@ -1941,6 +1954,7 @@ $('bars').addEventListener('focusout', () => tip.style.display = 'none');
 $('schemeSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.s === 'X' && !CUSTOM){ const from = cur; CUSTOM = {base: from, w: ASSETS.map(a => a.w[from])}; cwBuild(); cur = 'X'; renderAll(); document.dispatchEvent(new Event('cw-open')); return; }   // 第一次：從目前的方案複製一份
   cur = b.dataset.s; renderAll(); if (cur === 'X') document.dispatchEvent(new Event('cw-open')); });
+$('etfCats').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.c === ETF_CAT) return; ETF_CAT = b.dataset.c; renderETF(); document.dispatchEvent(new Event('tables-redrawn')); });
 $('cwGrid').addEventListener('input', cwApply);
 $('cwBase').addEventListener('change', cwApply);
 $('cwFix').addEventListener('click', () => { const w = cwRead(), sum = w.reduce((t, v) => t + v, 0); if (sum <= 0) return;
@@ -2168,12 +2182,14 @@ function exportSection(sec, fmt){
   else if (fmt === 'png') (sec.id === 'sec-bars' ? pngBars : pngBT)();
 }
 function exportAll(fmt){
+  const keep = ETF_CAT; if (keep !== '全部'){ ETF_CAT = '全部'; renderETF(); document.dispatchEvent(new Event('tables-redrawn')); }          // 全部輸出一律包含所有類別的 ETF，輸出完再回到原本的篩選
   const list = [...document.querySelectorAll('[data-exp]')].map(sectionData), base = '台股資產配置_全部資料_' + today();
   if (fmt === 'csv') download(base + '.csv', 'text/csv;charset=utf-8', toCSV(list));
   else if (fmt === 'xls') download(base + '.xls', 'application/vnd.ms-excel;charset=utf-8', toXLS(list));
   else if (fmt === 'json') download(base + '.json', 'application/json;charset=utf-8', toJSON(list));
   else if (fmt === 'md') download(base + '.md', 'text/markdown;charset=utf-8', toMD(list, '台股資產配置試算儀表板'));
   else if (fmt === 'pdf') window.print();
+  if (keep !== '全部' && fmt !== 'pdf'){ ETF_CAT = keep; renderETF(); document.dispatchEvent(new Event('tables-redrawn')); }
 }
 const FMT_LABEL = {csv:'CSV（試算表）', xls:'Excel（.xls）', json:'JSON', md:'Markdown', png:'PNG 圖檔', pdf:'PDF（列印此區塊）'};
 function buildMenu(wrap, label, fmts, handler){
@@ -2210,7 +2226,7 @@ const TOUR = [
   ['#sec-bt .bt-dca', '期初投入、定期定額與提領', '「期初投入」預設跟最上方的投入金額相同，在這裡改只影響回測。「每月再投入」預設是 0，也就是只在期初投入一筆；旁邊可以切換成「提領」，模擬每個月領出固定金額。填入金額後，回測會在每個月底再投入這筆錢，並多出「定期定額結果」，列出累計投入、期末資產與資金加權年化報酬。'],
   ['#bt_asm', '回測假設', '預設是「貼近實際」：配息約一個月後才入帳並買回、計入低消與買賣價差、現金用歷年利率。點標題可以展開，逐項調整，並看每一項對報酬的影響。下方的按鈕可以複製這組設定的連結，或恢復預設。'],
   ['#sec-inst', '標的對照', '每一類資產可用的 ETF 與注意事項。方案標籤有底色代表目前方案適用，灰色的列不適用。'],
-  ['#sec-etf', 'ETF 成分權重與費用率', '比較各檔 ETF 的總管理費用、近 12 月殖利率、前五大持股與主要產業，用來在同類別裡挑標的。'],
+  ['#sec-etf', 'ETF 成分權重與費用率', '比較各檔 ETF 的總管理費用、近 12 月殖利率、前五大持股與主要產業，用來在同類別裡挑標的。上方的「類別」按鈕可以只看某一類。'],
   ['#sec-div', '配息試算', '依投入金額估算目前方案每年可領的配息。殖利率欄可以直接改數字，試算比較保守的情境。'],
   ['#sec-bt .exp', '輸出這個區塊', '有數據的區塊右上角都有「輸出」，可存成 CSV、Excel、JSON、Markdown 或 PDF；配置比較圖與回測走勢圖另外可存成 PNG。導覽到此結束。']
 ];
@@ -2335,6 +2351,7 @@ document.addEventListener('click', e => { const l = e.target.closest('#altLink a
   renderDivShell = function(){ _renderDivShell(); document.querySelectorAll('#divTable tbody td:nth-child(6)').forEach(td => { if (td.textContent.indexOf('假設') >= 0) td.textContent = '假設值'; }); };
   const _renderAll = renderAll;
   renderAll = function(){ _renderAll(); labelTables(); };
+  document.addEventListener('tables-redrawn', labelTables);        // 單獨重畫某張表（例如切換 ETF 類別）後，補回卡片的欄位名稱
   renderAlloc(); renderBT(); renderDivShell(); renderDiv(); labelTables(); foldTables();
 
   /* 點一下看數值 */

@@ -62,6 +62,7 @@
   renderDivShell = function(){ _renderDivShell(); document.querySelectorAll('#divTable tbody td:nth-child(6)').forEach(td => { if (td.textContent.indexOf('假設') >= 0) td.textContent = '假設值'; }); };
   const _renderAll = renderAll;
   renderAll = function(){ _renderAll(); labelTables(); };
+  document.addEventListener('tables-redrawn', labelTables);        // 單獨重畫某張表（例如切換 ETF 類別）後，補回卡片的欄位名稱
   renderAlloc(); renderBT(); renderDivShell(); renderDiv(); labelTables(); foldTables();
 
   /* 點一下看數值 */
