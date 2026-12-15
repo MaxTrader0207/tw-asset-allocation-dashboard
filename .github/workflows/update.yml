@@ -14,6 +14,10 @@ on:
         description: "結果與前次差距過大時仍然寫入（true / false）"
         required: false
         default: "false"
+      skip_if_fresh:
+        description: "今天（台北時間）已經更新過就直接結束（true / false）；外部的定時觸發器會帶 true"
+        required: false
+        default: "false"
       simulate_failure:
         description: "測試失敗通知：檢查通過後故意失敗、不寫入資料（true / false）"
         required: false
@@ -35,7 +39,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # 排程觸發時先看今天（台北時間）是不是已經更新過；手動執行與 push 一律照跑
+  # 排程觸發、或外部定時觸發器帶著 skip_if_fresh 時，先看今天（台北時間）是不是已經更新過；其餘的手動執行與 push 一律照跑
   gate:
     runs-on: ubuntu-latest
     timeout-minutes: 3
@@ -47,8 +51,8 @@ jobs:
         run: |
           today=$(TZ=Asia/Taipei date +%F)
           last=$(jq -r '.updated_at // "" | .[0:10]' docs/data/data.json 2>/dev/null || true)
-          if [ "${{ github.event_name }}" = "schedule" ] && [ "$last" = "$today" ]; then
-            echo "今天（$today）已經更新過，這次排程不用再跑。"
+          if { [ "${{ github.event_name }}" = "schedule" ] || [ "${{ github.event.inputs.skip_if_fresh }}" = "true" ]; } && [ "$last" = "$today" ]; then
+            echo "今天（$today）已經更新過，這次不用再跑。"
             echo "run=false" >> "$GITHUB_OUTPUT"
           else
             echo "run=true" >> "$GITHUB_OUTPUT"

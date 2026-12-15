@@ -1,0 +1,11 @@
+# 用指令部署時才需要這個檔案（npx wrangler deploy）；只用 Cloudflare 後台貼程式的話可以不管它。
+name = "tw-asset-allocation-cron"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# Cloudflare 的排程一律用 UTC。星期請寫英文縮寫：Cloudflare 的數字是 1 = 星期日，跟 GitHub 不一樣，寫數字容易差一天。
+#   15 22 * * mon-fri  → 台北時間週二到週六 06:15（主要）
+#   40 23 * * mon-fri  → 台北時間週二到週六 07:40（備援；當天已更新就會自動略過）
+[triggers]
+crons = ["15 22 * * mon-fri", "40 23 * * mon-fri"]

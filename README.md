@@ -25,6 +25,7 @@ tests/
   test_config.py       設定檔格式與維護提醒的檢查
   ui_smoke.py          瀏覽器操作檢查（本機用）：電腦版與手機版三種寬度的回測操作、網址保存、輸出與導覽
   make_fixtures.py     產生假資料，沒有網路時用來測試後端流程
+cloudflare/            選用：用 Cloudflare Worker 準時觸發資料更新（worker.js、wrangler.toml、設定步驟）
 .github/workflows/
   update.yml           排程更新資料：先跑檢查，通過才提交；失敗時開 Issue
   build.yml            前端有變動時自動重建手機版並提交
@@ -124,6 +125,10 @@ tests/
 | `div`、`lag`、`minFee`、`slip`、`tax`、`share`、`nhi`、`cash`、`band` | 與「貼近實際」不同的假設；`band` 是再平衡門檻的倍數 |
 
 - 台幣現金的歷年利率在 `config/backtest.json` 的 `cash_rates`；新的一年還沒登記時，前端沿用最近一年的利率，補上後自動改用新數字。
+
+## 更新時間不準時
+
+GitHub Actions 的排程常延遲數小時。`.github/workflows/update.yml` 排了三個時間互相備援（當天已更新就略過）；想要準時，可以再用 Cloudflare Worker 定時觸發，程式與設定步驟在 [`cloudflare/`](cloudflare/README.md)。
 
 ## 更新失敗時
 
